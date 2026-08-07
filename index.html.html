@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>아파트 행사 자원봉사자 시간대 신청</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+    background: #f4f5f7;
+    margin: 0;
+    padding: 20px 12px 60px;
+    color: #222;
+    font-size: 16px;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 6px; line-height: 1.35; }
+  .sub { font-size: 13.5px; color: #666; margin: 0 0 18px; line-height: 1.6; white-space: pre-line; }
+  .card {
+    background: #fff;
+    border: 1px solid #e3e4e8;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
+  label.field-label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:#333; }
+  input[type=text], input[type=password], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cfd1d8;
+    border-radius: 10px;
+    font-size: 16px;
+    margin-bottom: 14px;
+    font-family: inherit;
+  }
+  input[type=text], input[type=password] { height: 44px; }
+  textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  input[type=text]:focus, input[type=password]:focus, textarea:focus { outline: none; border-color: #4a6cf7; }
+  .day-block { margin-bottom: 8px; }
+  .day-title { font-size: 13.5px; font-weight: 700; color: #4a6cf7; margin: 16px 0 8px; }
+  .slots-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-x; overscroll-behavior-x: contain; margin: 0 -4px; padding: 0 4px 4px; }
+  table.slots { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 3px; font-size: 12px; touch-action: pan-x; }
+  table.slots th, table.slots td {
+    border: 1px solid #e3e4e8;
+    padding: 8px 2px;
+    text-align: center;
+    border-radius: 8px;
+  }
+  table.slots th { background: #f8f9fb; font-weight: 600; color: #555; font-size: 11px; border: none; }
+  .slot-cell { cursor: pointer; user-select: none; min-width: 44px; min-height: 44px; font-size: 14px; font-weight: 600; background: #fafbfc; -webkit-user-select: none; touch-action: manipulation; }
+  .slot-cell:active { background: #eef0f4; }
+  .slot-cell.selected { background: #4a6cf7; border-color: #4a6cf7; color: #fff; }
+  .slot-cell .count {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    color: #888;
+    margin-top: 2px;
+  }
+  .slot-cell.selected .count { color: #e3e9ff; font-weight: 600; }
+  .slot-cell.mine-existing { background: #fff6da; border-color: #f3e2a0; }
+  .scroll-hint { font-size: 11px; color: #999; text-align: right; margin: 4px 2px 6px; }
+  .btn {
+    display: inline-block;
+    background: #4a6cf7;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .btn:disabled { background: #b9c2e0; cursor: not-allowed; }
+  .msg { font-size: 13px; margin-top: 10px; text-align: center; }
+  .msg.ok { color: #1a9e5b; }
+  .msg.err { color: #d84343; }
+  .names-toggle { font-size: 13px; color: #4a6cf7; cursor: pointer; text-align:right; margin: 10px 2px; padding: 6px 0; font-weight: 600; }
+  .names-box { font-size: 12.5px; color:#555; background:#f8f9fb; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:none; }
+  .names-box.show { display:block; }
+  .names-box .row { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom: 1px solid #eee; }
+  .names-box .row:last-child { border-bottom:none; }
+  .names-box .row .slot-time { color:#333; font-weight:600; white-space:nowrap; }
+  .names-box .row .slot-names { color:#666; text-align:right; }
+  .legend { font-size:11.5px; color:#888; margin-top:10px; line-height: 1.8; }
+  .legend span { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+  .loading { text-align:center; color:#999; font-size:13px; padding:20px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="pageTitle">아파트 행사 자원봉사 시간대 신청</h1>
+  <p class="sub" id="pageSub">8월 22일(토) ~ 23일(일), 오전 9시 ~ 오후 7시 · 1시간 단위로 지원 가능 시간을 선택해주세요.</p>
+
+  <div class="card" id="titleEditCard" style="display:none;">
+    <h2>제목/설명 수정 (관리자)</h2>
+    <label class="field-label" for="titleInput">제목</label>
+    <input type="text" id="titleInput">
+    <label class="field-label" for="subInput">설명 문구 (엔터로 줄바꿈)</label>
+    <textarea id="subInput" rows="3"></textarea>
+    <button class="btn" id="saveTitleBtn" style="background:#333;">저장</button>
+    <div class="msg" id="titleMsg"></div>
+  </div>
+
+  <div class="card">
+    <label class="field-label" for="nameInput">성함</label>
+    <input type="text" id="nameInput" placeholder="이름을 입력하세요" autocomplete="off">
+    <div id="tablesArea" class="loading">현황을 불러오는 중...</div>
+    <button class="btn" id="submitBtn" disabled>신청 / 수정하기</button>
+    <div class="msg" id="msg"></div>
+    <div class="legend"><span style="background:#4a6cf7;"></span>내가 선택한 시간대<br><span style="background:#fff6da; border:1px solid #f3e2a0;"></span>내가 기존에 신청한 시간대</div>
+  </div>
+
+  <div class="card" style="padding:14px 16px;">
+    <div id="adminBar" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      <span style="font-size:12px; color:#888; width:100%;">관리자이신가요?</span>
+      <input type="password" id="adminPass" placeholder="관리자 비밀번호" style="flex:1; min-width:120px; height:40px; padding:0 10px; border:1px solid #cfd1d8; border-radius:8px; font-size:14px;">
+      <button id="adminBtn" style="height:40px; padding:0 14px; border:none; border-radius:8px; background:#333; color:#fff; font-size:13px; cursor:pointer;">확인</button>
+      <div class="msg" id="loginMsg" style="width:100%; text-align:left; margin-top:0;"></div>
+    </div>
+    <div id="adminStatus" style="font-size:12px; color:#1a9e5b; display:none; flex-direction:column; align-items:flex-start; gap:8px; margin-top:6px;">
+      <span>관리자 모드 활성화됨 - 전체 이름이 마스킹 없이 표시됩니다.</span>
+      <button id="adminLogoutBtn" style="height:36px; padding:0 14px; border:1px solid #cfd1d8; border-radius:8px; background:#fff; color:#333; font-size:13px; cursor:pointer; white-space:nowrap;">일반 모드로 돌아가기</button>
+      <button id="resetDataBtn" style="height:36px; padding:0 14px; border:1px solid #f0b4b4; border-radius:8px; background:#fff5f5; color:#c53030; font-size:13px; cursor:pointer; white-space:nowrap;">전체 신청 데이터 초기화</button>
+      <div class="msg" id="resetMsg" style="text-align:left;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ★★★ 배포 후 아래 URL을 본인의 Google Apps Script 웹 앱 URL로 교체하세요 ★★★
+// (예: 'https://script.google.com/macros/s/AKfycb.../exec')
+const API_URL = 'https://script.google.com/macros/s/AKfycbwp1mveghSUQ2XTcoTOqAArN99tETcVrf8As4UUH-_8HyI7-AdNCDMGDsrCNDR0RSVe/exec';
+
+async function apiCall(action, payload) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+  });
+  const data = await res.json();
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+const DAYS = [
+  { key: 'd1', label: '8월 22일 (토)' },
+  { key: 'd2', label: '8월 23일 (일)' }
+];
+const HOURS = [];
+for (let h = 9; h < 19; h++) {
+  HOURS.push({ key: 'h' + h, label: (h<10?'0'+h:h) + ':00 - ' + (h+1<10?'0'+(h+1):h+1) + ':00' });
+}
+
+let selected = {};
+DAYS.forEach(d => HOURS.forEach(h => selected[d.key + '_' + h.key] = false));
+
+let allVolunteers = {};
+
+function slotKey(dayKey, hourKey) { return dayKey + '_' + hourKey; }
+
+const ADMIN_PASSCODE = '0822';
+let isAdmin = false;
+const DEFAULT_TITLE = '아파트 행사 자원봉사 시간대 신청';
+const DEFAULT_SUB = '8월 22일(토) ~ 23일(일), 오전 9시 ~ 오후 7시 · 1시간 단위로 지원 가능 시간을 선택해주세요.';
+
+async function loadSiteConfig() {
+  let config = { title: DEFAULT_TITLE, sub: DEFAULT_SUB };
+  try {
+    const r = await apiCall('getConfig');
+    if (r && r.title) config.title = r.title;
+    if (r && r.sub) config.sub = r.sub;
+  } catch (e) {}
+  document.getElementById('pageTitle').textContent = config.title;
+  document.getElementById('pageSub').textContent = config.sub;
+  document.getElementById('titleInput').value = config.title;
+  document.getElementById('subInput').value = config.sub;
+}
+
+function maskName(name) {
+  if (isAdmin) return name;
+  if (!name) return name;
+  const len = name.length;
+  if (len <= 1) return name;
+  if (len === 2) return name[0] + '*';
+  if (len === 3) return name[0] + '*' + name[2];
+  return name[0] + '*'.repeat(len - 2) + name[len - 1];
+}
+
+async function loadAll() {
+  allVolunteers = {};
+  try {
+    const r = await apiCall('listVolunteers');
+    const volunteers = (r && r.volunteers) ? r.volunteers : [];
+    volunteers.forEach(v => { allVolunteers[v.name] = v; });
+  } catch (e) {
+    console.error(e);
+  }
+  render();
+}
+
+function countsForSlot(sk) {
+  let names = [];
+  for (const n in allVolunteers) {
+    if (allVolunteers[n].slots && allVolunteers[n].slots[sk]) names.push(n);
+  }
+  return names;
+}
+
+function render() {
+  const area = document.getElementById('tablesArea');
+  const myName = document.getElementById('nameInput').value.trim();
+  let html = '';
+  DAYS.forEach(day => {
+    html += '<div class="day-block"><div class="day-title">' + day.label + '</div>';
+    html += '<div class="scroll-hint">← 옆으로 밀어서 전체 시간 보기 →</div>';
+    html += '<div class="slots-scroll"><table class="slots"><tr>';
+    HOURS.forEach(h => { html += '<th>' + h.label.split(' - ')[0] + '</th>'; });
+    html += '</tr><tr>';
+    HOURS.forEach(h => {
+      const sk = slotKey(day.key, h.key);
+      const names = countsForSlot(sk);
+      const isSelected = selected[sk];
+      const isMineExisting = myName && allVolunteers[myName] && allVolunteers[myName].slots && allVolunteers[myName].slots[sk] && !isSelected;
+      let cls = 'slot-cell';
+      if (isSelected) cls += ' selected';
+      else if (isMineExisting) cls += ' mine-existing';
+      html += '<td class="' + cls + '" data-slot="' + sk + '">' +
+              (names.length ? names.length : '-') +
+              '<span class="count">명</span></td>';
+    });
+    html += '</tr></table></div>';
+
+    let namesRows = '';
+    HOURS.forEach(h => {
+      const sk = slotKey(day.key, h.key);
+      const names = countsForSlot(sk);
+      if (names.length > 0) {
+        const masked = names.map(maskName).join(', ');
+        namesRows += '<div class="row"><span class="slot-time">' + h.label.split(' - ')[0] + '</span><span class="slot-names">' + masked + '</span></div>';
+      }
+    });
+    html += '<div class="names-toggle" data-day="' + day.key + '">신청자 명단 보기 ▾</div>';
+    html += '<div class="names-box" id="names-' + day.key + '">' + (namesRows || '<div class="row"><span class="slot-names">아직 신청자가 없습니다.</span></div>') + '</div>';
+    html += '</div>';
+  });
+  area.innerHTML = html;
+  updateSubmitState();
+}
+
+function toggleNames(dayKey) {
+  const box = document.getElementById('names-' + dayKey);
+  if (box) box.classList.toggle('show');
+}
+
+function toggleSlot(sk) {
+  selected[sk] = !selected[sk];
+  render();
+}
+
+document.getElementById('tablesArea').addEventListener('click', (e) => {
+  const cell = e.target.closest('.slot-cell');
+  if (cell && cell.dataset.slot) {
+    toggleSlot(cell.dataset.slot);
+    return;
+  }
+  const toggle = e.target.closest('.names-toggle');
+  if (toggle && toggle.dataset.day) {
+    toggleNames(toggle.dataset.day);
+  }
+});
+
+function updateSubmitState() {
+  const name = document.getElementById('nameInput').value.trim();
+  document.getElementById('submitBtn').disabled = !name;
+}
+
+document.getElementById('nameInput').addEventListener('input', () => {
+  const name = document.getElementById('nameInput').value.trim();
+  if (allVolunteers[name] && allVolunteers[name].slots) {
+    selected = {};
+    DAYS.forEach(d => HOURS.forEach(h => selected[d.key+'_'+h.key] = !!allVolunteers[name].slots[d.key+'_'+h.key]));
+  }
+  updateSubmitState();
+  render();
+});
+
+document.getElementById('submitBtn').addEventListener('click', async () => {
+  const name = document.getElementById('nameInput').value.trim();
+  const msg = document.getElementById('msg');
+  if (!name) return;
+  const chosen = Object.keys(selected).filter(k => selected[k]);
+  if (chosen.length === 0) {
+    msg.textContent = '최소 한 개 이상의 시간대를 선택해주세요.';
+    msg.className = 'msg err';
+    return;
+  }
+  const slotsObj = {};
+  chosen.forEach(k => slotsObj[k] = true);
+  try {
+    await apiCall('setVolunteer', { name: name, slots: slotsObj });
+    msg.textContent = '신청이 저장되었습니다. 감사합니다!';
+    msg.className = 'msg ok';
+    await loadAll();
+  } catch (e) {
+    msg.textContent = '저장 중 오류가 발생했습니다. 다시 시도해주세요.';
+    msg.className = 'msg err';
+  }
+});
+
+document.getElementById('adminBtn').addEventListener('click', () => {
+  const pass = document.getElementById('adminPass').value;
+  const loginMsg = document.getElementById('loginMsg');
+  if (pass === ADMIN_PASSCODE) {
+    isAdmin = true;
+    document.getElementById('adminBar').style.display = 'none';
+    document.getElementById('adminStatus').style.display = 'flex';
+    document.getElementById('titleEditCard').style.display = 'block';
+    render();
+  } else {
+    loginMsg.textContent = '비밀번호가 올바르지 않습니다.';
+    loginMsg.className = 'msg err';
+  }
+});
+
+document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+  isAdmin = false;
+  document.getElementById('adminPass').value = '';
+  document.getElementById('adminBar').style.display = 'flex';
+  document.getElementById('adminStatus').style.display = 'none';
+  document.getElementById('titleEditCard').style.display = 'none';
+  render();
+});
+
+document.getElementById('saveTitleBtn').addEventListener('click', async () => {
+  const title = document.getElementById('titleInput').value.trim() || DEFAULT_TITLE;
+  const sub = document.getElementById('subInput').value.trim() || DEFAULT_SUB;
+  const titleMsg = document.getElementById('titleMsg');
+  try {
+    await apiCall('setConfig', { title: title, sub: sub });
+    document.getElementById('pageTitle').textContent = title;
+    document.getElementById('pageSub').textContent = sub;
+    titleMsg.textContent = '저장되었습니다.';
+    titleMsg.className = 'msg ok';
+  } catch (e) {
+    titleMsg.textContent = '저장 중 오류가 발생했습니다.';
+    titleMsg.className = 'msg err';
+  }
+});
+
+let resetConfirming = false;
+let resetConfirmTimer = null;
+
+document.getElementById('resetDataBtn').addEventListener('click', async () => {
+  const resetBtn = document.getElementById('resetDataBtn');
+  const resetMsg = document.getElementById('resetMsg');
+
+  if (!resetConfirming) {
+    resetConfirming = true;
+    resetBtn.textContent = '정말 삭제하려면 다시 클릭하세요';
+    resetMsg.textContent = '';
+    clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(() => {
+      resetConfirming = false;
+      resetBtn.textContent = '전체 신청 데이터 초기화';
+    }, 5000);
+    return;
+  }
+
+  clearTimeout(resetConfirmTimer);
+  resetConfirming = false;
+  resetBtn.textContent = '전체 신청 데이터 초기화';
+  resetBtn.disabled = true;
+  resetMsg.textContent = '초기화 진행 중...';
+  resetMsg.className = 'msg';
+
+  try {
+    const r = await apiCall('resetAll');
+    await loadAll();
+    resetMsg.textContent = '전체 신청 데이터가 초기화되었습니다. (' + (r.deleted || 0) + '건 삭제)';
+    resetMsg.className = 'msg ok';
+  } catch (e) {
+    resetMsg.textContent = '초기화 중 오류가 발생했습니다: ' + (e && e.message ? e.message : '알 수 없는 오류');
+    resetMsg.className = 'msg err';
+  } finally {
+    resetBtn.disabled = false;
+  }
+});
+
+loadSiteConfig();
+loadAll();
+</script>
+</body>
+</html>
