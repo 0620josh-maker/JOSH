@@ -356,6 +356,8 @@ document.getElementById('deleteBtn').addEventListener('click', async () => {
     deleteBtn.disabled = false;
   }
 });
+
+document.getElementById('adminBtn').addEventListener('click', () => {
   const pass = document.getElementById('adminPass').value;
   const loginMsg = document.getElementById('loginMsg');
   if (pass === ADMIN_PASSCODE) {
