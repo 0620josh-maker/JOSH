@@ -111,6 +111,7 @@
     <input type="text" id="nameInput" placeholder="이름을 입력하세요" autocomplete="off">
     <div id="tablesArea" class="loading">현황을 불러오는 중...</div>
     <button class="btn" id="submitBtn" disabled>신청 / 수정하기</button>
+    <button class="btn" id="deleteBtn" style="display:none; background:#fff; color:#c53030; border:1px solid #f0b4b4; margin-top:10px;">내 신청 전체 삭제</button>
     <div class="msg" id="msg"></div>
     <div class="legend"><span style="background:#4a6cf7;"></span>내가 선택한 시간대<br><span style="background:#fff6da; border:1px solid #f3e2a0;"></span>내가 기존에 신청한 시간대</div>
   </div>
@@ -277,6 +278,11 @@ document.getElementById('tablesArea').addEventListener('click', (e) => {
 function updateSubmitState() {
   const name = document.getElementById('nameInput').value.trim();
   document.getElementById('submitBtn').disabled = !name;
+  const deleteBtn = document.getElementById('deleteBtn');
+  const hasExisting = name && allVolunteers[name] && allVolunteers[name].slots &&
+    Object.keys(allVolunteers[name].slots).some(k => allVolunteers[name].slots[k]);
+  deleteBtn.style.display = hasExisting ? 'block' : 'none';
+  deleteBtn.textContent = '내 신청 전체 삭제';
 }
 
 document.getElementById('nameInput').addEventListener('input', () => {
@@ -312,7 +318,44 @@ document.getElementById('submitBtn').addEventListener('click', async () => {
   }
 });
 
-document.getElementById('adminBtn').addEventListener('click', () => {
+let deleteConfirming = false;
+let deleteConfirmTimer = null;
+
+document.getElementById('deleteBtn').addEventListener('click', async () => {
+  const name = document.getElementById('nameInput').value.trim();
+  const msg = document.getElementById('msg');
+  const deleteBtn = document.getElementById('deleteBtn');
+  if (!name) return;
+
+  if (!deleteConfirming) {
+    deleteConfirming = true;
+    deleteBtn.textContent = '정말 삭제하려면 다시 클릭하세요';
+    msg.textContent = '';
+    clearTimeout(deleteConfirmTimer);
+    deleteConfirmTimer = setTimeout(() => {
+      deleteConfirming = false;
+      deleteBtn.textContent = '내 신청 전체 삭제';
+    }, 5000);
+    return;
+  }
+
+  clearTimeout(deleteConfirmTimer);
+  deleteConfirming = false;
+  deleteBtn.disabled = true;
+  try {
+    await apiCall('deleteVolunteer', { name: name });
+    selected = {};
+    DAYS.forEach(d => HOURS.forEach(h => selected[d.key + '_' + h.key] = false));
+    msg.textContent = '신청이 전체 삭제되었습니다.';
+    msg.className = 'msg ok';
+    await loadAll();
+  } catch (e) {
+    msg.textContent = '삭제 중 오류가 발생했습니다. 다시 시도해주세요.';
+    msg.className = 'msg err';
+  } finally {
+    deleteBtn.disabled = false;
+  }
+});
   const pass = document.getElementById('adminPass').value;
   const loginMsg = document.getElementById('loginMsg');
   if (pass === ADMIN_PASSCODE) {
