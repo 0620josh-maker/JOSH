@@ -1293,18 +1293,19 @@ function hubRoom(){
 function joinUrl(){return location.href.replace(/[?#].*$/,'').replace(/[^\/]*$/,'')+'play.html'+(MOCKQ?'?mock':'')+'#'+hubRoom()}
 function hubOpen(){
   if(HUB.net)return;
-  HUB.net=Net.open(hubRoom(),hubMsg,function(st){if(st==='on')pubHub();updateJoin()});
+  HUB.net=Net.open(hubRoom(),hubMsg,function(st,n,tot){HUB.st=st;HUB.n=n;HUB.tot=tot;if(st==='on')pubHub();updateJoin()});
+  setInterval(function(){pubHub()},5000);
 }
 function joinedNames(){var m={};Object.keys(HUB.players).forEach(function(p){m[HUB.players[p].name]=p});return m}
 function updateJoin(){
   var n=Object.keys(joinedNames()).length;
   $('#joinN').textContent=HUB.net?('· '+n+'명'):'';
-  var c=$('#qrCnt');if(c)c.textContent='참가 '+n+'명';
+  var c=$('#qrCnt');if(c)c.textContent='참가 '+n+'명 · 통신 '+(HUB.st==='on'?'연결됨 ('+HUB.n+'/'+HUB.tot+')':(HUB.net?'연결 중...':'-'));
   var l=$('#qrNames');if(l)l.textContent=Object.keys(joinedNames()).join(' · ');
 }
 function hubMsg(t,o){
   if(!o)return;
-  if(t==='join'&&o.pid&&o.name){HUB.players[o.pid]={name:String(o.name).slice(0,12),t:Date.now()};updateJoin()}
+  if(t==='join'&&o.pid&&o.name){var nw=!HUB.players[o.pid]||HUB.players[o.pid].name!==String(o.name).slice(0,12);HUB.players[o.pid]={name:String(o.name).slice(0,12),t:Date.now()};updateJoin();if(nw)pubHubSoon()}
   else if(t==='tap')handleTap(o);
 }
 function teamsOut(){

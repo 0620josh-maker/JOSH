@@ -68,20 +68,20 @@ function myTeam(){
   for(var i=0;i<hub.teams.length;i++)if(hub.teams[i].m.indexOf(name)>=0)return i;
   return (manual>=0&&manual<hub.teams.length)?manual:-1;
 }
-function conn(){var c=$('#conn');if(c){c.textContent=netOn?'연결됨':'연결 중...';c.className=netOn?'on':''}}
+function conn(){var c=$('#conn');if(c){c.textContent=netOn?'연결됨 '+(net&&net.info?net.info():''):'연결 중...';c.className=netOn?'on':''}}
 function sendJoin(){if(net&&name&&netOn){net.pub('join',{pid:pid,name:name},false,true);joined=true}}
 net=Net.open(room,function(t,o){
   if(t==='hub'&&o){
     var first=!hub;hub=o;
     if(o.title)$('#ttl').textContent=o.title;
-    if(first||o.view!==lastView){if(!SS.get('qz.tabmanual.'+room)||first){tab=o.view||'team'}lastView=o.view}
+    if(first||o.view!==lastView){tab=o.view||'team';SS.set('qz.tab.'+room,tab);lastView=o.view}
     if(o.tap&&o.tap.r!==tap.r){tap.r=o.tap.r;tap.n=0;tap.dirty=false;tap.cd=performance.now()}
     if(o.tap&&o.tap.ph==='go'&&!tap.go)tap.go=performance.now();
     if(!o.tap||o.tap.ph!=='go')tap.go=0;
     render();postMe();
   }
-},function(s){netOn=(s==='on');conn();if(netOn)sendJoin()});
-function setTab(t){tab=t;SS.set('qz.tab.'+room,t);SS.set('qz.tabmanual.'+room,'1');render()}
+},function(s,n,tot){netOn=(s==='on');conn();if(netOn)sendJoin()});
+function setTab(t){tab=t;SS.set('qz.tab.'+room,t);render()}
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){setTab(b.dataset.t)}});
 function postMe(){
   var f=document.getElementById('gf');if(!f||!f.contentWindow)return;
@@ -106,7 +106,7 @@ function render(){
   }
   $('#nav').hidden=false;header();
   document.querySelectorAll('#nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===(tab||'team'))});
-  if(!hub){body.appendChild(el('div','card msg','진행자 화면과 연결하는 중입니다.'));return}
+  if(!hub){var wc=el('div','card msg','진행자 화면과 연결하는 중입니다.');wc.appendChild(el('p','sub','통신 상태: '+(netOn?'연결됨 '+(net&&net.info?net.info():''):'연결 중')+'\n계속 이 화면이면 와이파이를 끄고 LTE/5G로, 또는 반대로 바꿔 보세요.'));wc.lastChild.style.whiteSpace='pre-line';var rb=el('button','big','다시 불러오기');rb.type='button';rb.onclick=function(){location.reload()};wc.appendChild(rb);body.appendChild(wc);return}
   var t=tab||'team';
   if(t==='team')renderTeam();else if(t==='draw')renderDraw();else renderGame();
 }
@@ -174,6 +174,8 @@ setInterval(function(){
     if(tp.ph!=='go'&&tap.dirty&&net&&netOn){net.pub('tap',{pid:pid,r:tap.r,n:tap.n},false,true);tap.dirty=false}
   }
 },120);
+setInterval(function(){if(name&&netOn)sendJoin();var c=$('#conn');if(c)conn()},8000);
+setInterval(function(){if(!hub&&name)render()},3000);
 render();
 window.__pl={get hub(){return hub},get tap(){return tap}};
 })();
