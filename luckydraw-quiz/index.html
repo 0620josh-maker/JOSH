@@ -228,7 +228,7 @@ textarea.short{min-height:96px}
 </div>
 <div class="field">
 <label for="names">참가자 <span class="sub" id="nameCount"></span></label>
-<textarea id="names" spellcheck="false" placeholder="한 줄에 한 명씩 입력"></textarea>
+<textarea id="names" spellcheck="false" placeholder="한 줄에 한 명: 이름, 조직, 상태(재직/휴직/불참)&#10;예) 김민준, 우유PM, 재직&#10;이름만 써도 됩니다"></textarea>
 <p class="note" id="sampleNote">처음 열었을 때 들어 있는 예시 이름입니다. 지우고 실제 참가자를 붙여 넣으세요.</p>
 <div class="row" style="margin-top:8px"><button type="button" class="btn2" id="btnSample">예시 다시 넣기</button></div>
 </div>
@@ -329,6 +329,29 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=ri(i+1);var 
 /* ---------- data ---------- */
 var MAXP=65;
 function rawNames(){return S.names.split(/\n/).map(function(s){return s.trim()}).filter(Boolean)}
+/* 참가자 명단 = 전체 기준. 한 줄에 "이름, 조직, 상태(재직/휴직/불참)". 이름만 써도 됩니다. */
+function parseRosterText(t){
+  var old={};(S.roster||[]).forEach(function(r){old[r[0]]=r});var seen={},out=[];
+  String(t||'').split(/\n/).forEach(function(line){
+    line=line.trim();if(!line)return;
+    var p=line.split(/\s*[,\t]\s*/).map(function(x){return x.trim()}),n=p[0];
+    if(!n||seen[n])return;seen[n]=1;
+    var o=old[n],st='재직',d='';
+    if(p.length>=3){d=p[1];st=p[2]}
+    else if(p.length===2){if(/^(재직|휴직|불참)$/.test(p[1])){st=p[1];d=o?o[1]:''}else{d=p[1];st=o?o[2]:'재직'}}
+    else if(o){d=o[1];st=o[2]}
+    if(st!=='휴직'&&st!=='불참')st='재직';
+    if(!d)d='미지정'+(out.length+1);
+    out.push([n,d,st]);
+  });
+  return out;
+}
+function rosterText(){return (S.roster||[]).map(function(r){return r.join(', ')}).join('\n')}
+function drawNames(){return (S.roster||[]).filter(function(r){return r[2]==='재직'}).map(function(r){return r[0]}).join('\n')}
+function commitNames(){
+  S.roster=parseRosterText($('#names').value);S.names=drawNames();S.sample=false;S.rosterNote=false;S.rosterV=1;S.unif=1;S.sel=-1;save();
+  if(!run)prepareIdle();updateHud();
+}
 function parseNames(){return rawNames().slice(0,MAXP)}
 function parsePrizes(){return S.prizes.split(/\n/).map(function(s){return s.trim()}).filter(Boolean).map(function(l){var m=l.match(/^(.*?)\s*(?:[x×*]\s*(\d+)\s*(?:개|명)?)?$/i);var nm=((m&&m[1])||l).trim()||l;return{name:nm,count:Math.max(1,parseInt((m&&m[2])||'1',10))}})}
 function pool(){
@@ -972,7 +995,7 @@ function renderPanel(){
   if(!any){var e=document.createElement('p');e.className='empty';e.textContent='아직 당첨자가 없습니다.';wl.appendChild(e)}
   $('#resultText').value=txt.join('\n');
   $('#tabWin').textContent='당첨자 ('+(S.winners.length+((S.pzLog&&S.pzLog.length)||0))+')';
-  $('#sampleNote').hidden=!(S.sample||S.rosterNote);$('#sampleNote').textContent=S.sample?'처음 열었을 때 들어 있는 예시 이름입니다. 지우고 실제 참가자를 붙여 넣으세요.':'첨부 명단에서 불참 1명을 뺀 60명입니다. 휴직 3명이 포함돼 있으니 오지 않는 분은 지워 주세요.';
+  $('#sampleNote').hidden=false;$('#sampleNote').textContent='이 명단이 럭키드로우·조편성·휴대폰 참가에 똑같이 적용됩니다. 재직 '+rawNames().length+'명이 참가 대상이고, 휴직·불참은 제외됩니다.';
 }
 function tab(which){
   $('#paneSet').hidden=which!=='set';$('#paneWin').hidden=which!=='win';$('#paneTeam').hidden=which!=='team';$('#paneGame').hidden=which!=='game';$('#tabGame').setAttribute('aria-selected',which==='game');
@@ -983,7 +1006,8 @@ $('#tabWin').addEventListener('click',function(){tab('win')});
 $('#tabTeam').addEventListener('click',function(){tab('team');renderTeam()});
 $('#tabGame').addEventListener('click',function(){tab('game')});
 
-$('#names').addEventListener('input',function(e){S.names=e.target.value;S.sample=false;S.rosterNote=false;save();if(!run){prepareIdle()}updateHud()});
+$('#names').addEventListener('input',commitNames);
+$('#names').addEventListener('change',function(){commitNames();if(!T.run)renderTeam();toast('참가자 '+rawNames().length+'명(재직)을 럭키드로우·조편성에 모두 반영했습니다.')});
 $('#prizes').addEventListener('input',function(e){S.prizes=e.target.value;S.sel=-1;save();updateHud()});
 $('#title').addEventListener('input',function(e){S.title=e.target.value;save();document.title=S.title||'송년회 럭키드로우'});
 function syncWk(){$('#wkName').checked=S.wheelKind!=='prize';$('#wkPrize').checked=S.wheelKind==='prize';$('#pzBox').hidden=S.wheelKind!=='prize';renderPz();updateHud()}
@@ -1003,7 +1027,7 @@ $('#rankN').addEventListener('input',function(e){var v=Math.round(+e.target.valu
 $('#rankPrizes').addEventListener('input',function(e){S.rankPrizes=e.target.value;save()});
 $('#optMulti').addEventListener('change',function(e){S.multi=e.target.checked;save()});
 $('#optDup').addEventListener('change',function(e){S.dup=e.target.checked;save();if(!run)prepareIdle();updateHud()});
-$('#btnSample').addEventListener('click',function(){if(run)return;S.names=SAMPLE_NAMES;S.prizes=SAMPLE_PRIZES;S.sample=true;S.rosterNote=false;S.sel=-1;$('#names').value=S.names;$('#prizes').value=S.prizes;save();prepareIdle();updateHud()});
+$('#btnSample').addEventListener('click',function(){if(run)return;S.names=SAMPLE_NAMES;S.roster=parseRosterText(SAMPLE_NAMES.split(/\s+/).join('\n'));S.names=drawNames();S.prizes=SAMPLE_PRIZES;S.sample=true;S.rosterNote=false;S.sel=-1;$('#names').value=rosterText();$('#prizes').value=S.prizes;save();prepareIdle();updateHud()});
 var rst=0;
 $('#btnReset').addEventListener('click',function(){
   if(run)return;var b=$('#btnReset');
@@ -1248,19 +1272,23 @@ function showSaveInfo(){
 }
 function refreshAllUI(){
   $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
-  $('#names').value=S.names;$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;
+  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
+  if(!S.unif){S.unif=1;S.names=drawNames();save()}
   $('#rankN').value=S.rankN;$('#rankPrizes').value=S.rankPrizes||'';$('#pzTotal').value=S.pzTotal;$('#teamN').value=S.teamN;$('#teamSpeed').value=S.teamSpeed;
   syncWk();syncAward();prepareIdle();updateHud();renderTeam();
 }
 function applySettings(d){
   if(run||(T.run&&!T.done&&!T.paused)){toast('진행 중에는 설정을 바꿀 수 없습니다.');return false}
   SAVE_KEYS.forEach(function(k){if(d[k]!==undefined&&d[k]!==null)S[k]=d[k]});
+  if(d.roster&&d.roster.length){S.names=drawNames()}else if(typeof d.names==='string'){S.roster=parseRosterText(d.names);S.names=drawNames()}
+  S.unif=1;
   S.sample=false;S.rosterNote=false;S.dae=true;S.rosterV=1;S.sel=-1;S.pz=(S.pz||[]).map(function(r){return{n:r.n,w:r.w,q:r.q,u:0}});save();refreshAllUI();return true;
 }
 $('#btnSave').addEventListener('click',function(){
-  try{localStorage.setItem(SAVEKEY,JSON.stringify({at:Date.now(),data:snapshot()}));save();showSaveInfo();toast('설정을 저장했습니다.')}
+  commitNames();if(!T.run)renderTeam();
+  try{localStorage.setItem(SAVEKEY,JSON.stringify({at:Date.now(),data:snapshot()}));save();showSaveInfo();toast('설정을 저장했습니다. 참가자 '+rawNames().length+'명이 럭키드로우·조편성·휴대폰 참가에 모두 적용됩니다.')}
   catch(e){toast('이 브라우저에서는 저장할 수 없습니다. 아래 설정 코드를 복사해 보관해 주세요.')}
 });
 $('#btnLoadSaved').addEventListener('click',function(){
@@ -1428,8 +1456,8 @@ $('#btnTeamCopy').addEventListener('click',function(){
   try{navigator.clipboard.writeText(v).then(function(){toast('조편성 결과를 복사했습니다.')},function(){$('#teamText').select();toast('아래 글을 직접 선택해 복사해 주세요.')})}catch(e){$('#teamText').select();toast('아래 글을 직접 선택해 복사해 주세요.')}
 });
 function applyRoster(list,msg){
-  S.roster=list;S.names=list.filter(function(r){return r[2]!=='불참'}).map(function(r){return r[0]}).join('\n');S.sample=false;S.rosterV=1;save();
-  $('#names').value=S.names;if(!run)prepareIdle();updateHud();renderTeam();if(msg)toast(msg);
+  S.roster=list;S.names=drawNames();S.unif=1;S.sample=false;S.rosterV=1;save();
+  $('#names').value=rosterText();if(!run)prepareIdle();updateHud();renderTeam();if(msg)toast(msg);
 }
 $('#fileRoster').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
@@ -1449,11 +1477,11 @@ function start(data){
   showSaveInfo();
   if(data&&typeof data.names==='string'&&data.names!==undefined){Object.assign(S,data)}
   $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
-  $('#names').value=S.names;$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;
+  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
   if(S.rosterV!==1){S.rosterV=1;if(S.sample||S.names===SAMPLE_NAMES){S.names=S.roster.filter(function(r){return r[2]!=='불참'}).map(function(r){return r[0]}).join('\n');S.sample=false;S.rosterNote=true}save()}
-  $('#rankN').value=S.rankN;$('#rankPrizes').value=S.rankPrizes||'';$('#names').value=S.names;$('#teamN').value=S.teamN;$('#teamSpeed').value=S.teamSpeed;
+  $('#rankN').value=S.rankN;$('#rankPrizes').value=S.rankPrizes||'';$('#names').value=rosterText();$('#teamN').value=S.teamN;$('#teamSpeed').value=S.teamSpeed;
   $('#pzTotal').value=S.pzTotal;syncWk();syncAward();resize();prepareIdle();updateHud();renderTeam();updateTeamUI();setView(S.view==='team'?'team':'draw');requestAnimationFrame(frame);
 }
 try{if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){window.claude.hot.snapshot(function(){return JSON.parse(JSON.stringify(S))})}}catch(e){}
