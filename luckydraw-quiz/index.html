@@ -1279,20 +1279,20 @@ function setView(v){
 /* ---------- 발표 화면 별도 창 (확장 모니터용) ---------- */
 
 /* 발표 창 내용을 허브 PC 화면에도 똑같이 보여주는 거울 (보기 전용) */
-var MR={sh:null,obs:null,raf:0,mcv:null,mfx:null,pend:0,ro:null};
+var MIRR={sh:null,obs:null,raf:0,mcv:null,mfx:null,pend:0,ro:null};
 function mirrorBuild(){
   var host=document.getElementById('mirrorHost');if(!host||!PW||PW.closed)return;
-  if(!MR.sh)MR.sh=host.attachShadow({mode:'open'});
-  var sh=MR.sh;sh.textContent='';
+  if(!MIRR.sh)MIRR.sh=host.attachShadow({mode:'open'});
+  var sh=MIRR.sh;sh.textContent='';
   document.querySelectorAll('style,link[rel="stylesheet"]').forEach(function(n){sh.appendChild(n.cloneNode(true))});
   var ex=document.createElement('style');ex.textContent='.scrm #prizeTag,.scrm #poolTag,.scrm #teamTag{zoom:1.5}.scrm #rvBtns,.scrm #toast{display:none!important}.scrm{position:absolute;inset:0;overflow:hidden;background:#0a0820;pointer-events:none}';sh.appendChild(ex);
   var box=document.createElement('div');box.className='scrm';
   var cl=wrap.cloneNode(true);cl.style.cssText='position:absolute;inset:0;margin:0;border:0;border-radius:0;min-height:0';
   box.appendChild(cl);sh.appendChild(box);
-  MR.mcv=sh.querySelector('#cv');MR.mfx=sh.querySelector('#fx');mirrorDraw();
+  MIRR.mcv=sh.querySelector('#cv');MIRR.mfx=sh.querySelector('#fx');mirrorDraw();
 }
 function mirrorDraw(){
-  [[cv,MR.mcv],[fx,MR.mfx]].forEach(function(p){
+  [[cv,MIRR.mcv],[fx,MIRR.mfx]].forEach(function(p){
     var a=p[0],b=p[1];if(!a||!b||!a.width)return;
     if(b.width!==a.width||b.height!==a.height){b.width=a.width;b.height=a.height}
     var x=b.getContext('2d');x.clearRect(0,0,b.width,b.height);x.drawImage(a,0,0);
@@ -1307,15 +1307,15 @@ function mirrorLayout(){
 }
 function mirrorStart(){
   mirrorBuild();mirrorLayout();
-  MR.obs=new MutationObserver(function(){if(MR.pend)return;MR.pend=1;requestAnimationFrame(function(){MR.pend=0;mirrorBuild()})});
-  MR.obs.observe(wrap,{childList:true,subtree:true,attributes:true,characterData:true});
-  (function lp(){if(!PW||PW.closed){MR.raf=0;return}mirrorDraw();MR.raf=requestAnimationFrame(lp)})();
-  if(window.ResizeObserver){MR.ro=new ResizeObserver(mirrorLayout);MR.ro.observe(document.getElementById('mirrorBox'))}
+  MIRR.obs=new MutationObserver(function(){if(MIRR.pend)return;MIRR.pend=1;requestAnimationFrame(function(){MIRR.pend=0;mirrorBuild()})});
+  MIRR.obs.observe(wrap,{childList:true,subtree:true,attributes:true,characterData:true});
+  (function lp(){if(!PW||PW.closed){MIRR.raf=0;return}mirrorDraw();MIRR.raf=requestAnimationFrame(lp)})();
+  if(window.ResizeObserver){MIRR.ro=new ResizeObserver(mirrorLayout);MIRR.ro.observe(document.getElementById('mirrorBox'))}
   PW.addEventListener('resize',mirrorLayout);
 }
 function mirrorStop(){
-  if(MR.obs){MR.obs.disconnect();MR.obs=null}if(MR.ro){MR.ro.disconnect();MR.ro=null}
-  if(MR.sh)MR.sh.textContent='';MR.mcv=MR.mfx=null;
+  if(MIRR.obs){MIRR.obs.disconnect();MIRR.obs=null}if(MIRR.ro){MIRR.ro.disconnect();MIRR.ro=null}
+  if(MIRR.sh)MIRR.sh.textContent='';MIRR.mcv=MIRR.mfx=null;
 }
 function pwClose(){
   clearInterval(pwClose.t);mirrorStop();
