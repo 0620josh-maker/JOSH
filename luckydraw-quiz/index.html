@@ -106,6 +106,16 @@ body.pres #app,body.aud #app{display:block;height:100%}
 body.pres #main,body.aud #main{height:100%}
 body.pres #stageWrap,body.aud #stageWrap{position:fixed;inset:0;margin:0;border:0;border-radius:0;min-height:0}
 body.aud #rvBtns{display:none}
+body.scr{margin:0;overflow:hidden;background:#0a0820}
+body.scr #stageWrap{position:fixed;inset:0;margin:0;border:0;border-radius:0;min-height:0}
+body.scr #rvBtns,body.scr #toast{display:none!important}
+body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag{zoom:1.5}
+#stagePH{flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+#stagePH[hidden]{display:none}
+#stagePH h2{margin:0;font-size:22px}#stagePH p{margin:0;color:var(--muted)}
+#stagePH .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#phToast{min-height:20px;color:var(--gold)}
+#scrHint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#ffd23fee;color:#222;border:0;border-radius:999px;padding:10px 20px;font:700 16px sans-serif;cursor:pointer}
 body.aud #prizeTag,body.aud #poolTag,body.aud #teamTag{zoom:1.5}
 body:not(.aud) #audWait{display:none}
 #pzBox{margin-top:8px}
@@ -137,10 +147,12 @@ body:not(.aud) #audWait{display:none}
 <input id="title" aria-label="행사 제목" value="2026 송년회 럭키드로우" maxlength="40">
 <div id="views" role="group" aria-label="화면"><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">조별게임</button></div>
 <button class="ghost primary" id="btnQr" type="button">📱 참가자 QR <span id="joinN"></span></button>
-<button class="ghost primary" id="btnPres" type="button">발표 모드 (전체화면)</button>
+<button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
+<button class="ghost" id="btnPres" type="button">발표 모드 (전체화면)</button>
 <button class="ghost" id="btnSound" type="button" aria-pressed="true">소리 켬</button>
 <button class="ghost" id="btnFs" type="button">전체화면</button>
 </header>
+<div id="stagePH" hidden><h2>🖥 발표 화면이 별도 창에서 진행 중입니다</h2><p>그 창을 확장 모니터(대형 스크린)로 옮기고 창 안의 '클릭하면 전체화면' 버튼을 누르세요.<br>추첨 시작·화면 전환은 이 화면에서 그대로 하시면 됩니다.</p><div class="row"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button><button type="button" class="btn2" id="phFocus">발표 창 앞으로</button><button type="button" class="btn2 warn" id="phClose">발표 창 닫기</button></div><div id="phToast"></div></div>
 <div id="stageWrap">
 <canvas id="cv"></canvas>
 <canvas id="fx"></canvas>
@@ -310,7 +322,8 @@ textarea.short{min-height:96px}
 <script>
 (function(){
 'use strict';
-var $=function(s){return document.querySelector(s)};
+var PW=null;
+var $=function(s){return document.querySelector(s)||(PW&&!PW.closed?PW.document.querySelector(s):null)};
 var FONT='"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 var DFONT='"Black Han Sans",'+FONT;
 var PAL=['#ff3d8d','#7c4dff','#18b8d6','#f2a900','#ff7a45','#2fbf71'];
@@ -855,7 +868,7 @@ function prepareIdle(){
   sc.setup(p,ri(p.length),1);
   sc.finished=false;sc.fin=0;
 }
-function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},3200)}
+function toast(m){if(PW&&!PW.closed){var pt=document.getElementById('phToast');if(pt){pt.textContent=m;clearTimeout(toast.p);toast.p=setTimeout(function(){pt.textContent=''},3200)}return}var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},3200)}
 function setLocked(l){
   $('#btnDraw').disabled=l;
   document.querySelectorAll('#modes button').forEach(function(b){b.disabled=l});
@@ -1056,13 +1069,14 @@ $('#btnFs').addEventListener('click',function(){
     else{var p=$('#main').requestFullscreen();if(p&&p.catch)p.catch(function(){toast('이 화면에서는 전체화면을 쓸 수 없습니다. 브라우저의 전체화면(F11)을 사용해 주세요.')})}
   }catch(e){toast('이 화면에서는 전체화면을 쓸 수 없습니다. 브라우저의 전체화면(F11)을 사용해 주세요.')}
 });
-document.addEventListener('keydown',function(e){
+function onKey(e){
   var tg=e.target&&e.target.tagName;
   if(e.key==='Escape'&&!$('#reveal').hidden){closeReveal();return}
   if(e.key==='Escape'&&document.body.classList.contains('pres')){setPresent(false);return}
   if(e.key==='Enter'&&!$('#reveal').hidden){closeReveal();return}
   if(e.code==='Space'&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='BUTTON'&&tg!=='SELECT'){e.preventDefault();if(S.view==='team')teamToggle();else if(S.view!=='game')startDraw()}
-});
+}
+document.addEventListener('keydown',onKey);
 
 /* ---------- team building ---------- */
 var T={people:[],G:0,target:[],size:[],order:[],idx:0,placed:[],run:false,paused:true,phase:'idle',pt:0,gapT:0,card:null,flick:0,flickName:'',done:false,flash:[],stepOnce:false,lastTs:0,doneAt:0};
@@ -1255,6 +1269,49 @@ function setView(v){
 
 
 /* ---------- present / save ---------- */
+/* ---------- 발표 화면 별도 창 (확장 모니터용) ---------- */
+function pwClose(){
+  clearInterval(pwClose.t);
+  var ph=document.getElementById('stagePH');
+  if(wrap.ownerDocument!==document){try{ph.parentNode.insertBefore(document.adoptNode(wrap),ph)}catch(e){}}
+  ph.hidden=true;
+  var w=PW;PW=null;try{if(w&&!w.closed)w.close()}catch(e){}
+  setTimeout(resize,50);
+}
+function pwOpen(){
+  if(PW&&!PW.closed){PW.focus();return}
+  var w=window.open('','lkPresent','popup=yes,width=1280,height=720');
+  if(!w){toast('팝업이 차단되었습니다. 주소창의 팝업 허용을 켠 뒤 다시 눌러 주세요.');return}
+  w.document.open();w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>발표 화면</title></head><body class="scr"></body></html>');w.document.close();
+  document.querySelectorAll('style,link[rel="stylesheet"]').forEach(function(n){w.document.head.appendChild(n.cloneNode(true))});
+  var ph=document.getElementById('stagePH');
+  w.document.body.appendChild(w.document.adoptNode(wrap));
+  PW=w;ph.hidden=false;
+  w.addEventListener('resize',resize);w.document.addEventListener('keydown',onKey);
+  w.addEventListener('pagehide',pwClose);
+  var b=w.document.createElement('button');b.id='scrHint';b.type='button';b.textContent='클릭하면 전체화면';
+  b.addEventListener('click',function(){try{w.document.documentElement.requestFullscreen().catch(function(){})}catch(e){}b.remove()});
+  w.document.body.appendChild(b);
+  pwClose.t=setInterval(function(){
+    if(!PW||PW.closed){pwClose();return}
+    var rv=$('#reveal'),on=!!rv&&!rv.hidden;
+    document.getElementById('phOk').hidden=!on;document.getElementById('phAbsent').hidden=!on;
+  },400);
+  setTimeout(resize,80);
+  if(window.getScreenDetails){
+    window.getScreenDetails().then(function(d){
+      var sc=d.screens.filter(function(x){return x!==d.currentScreen})[0];
+      if(sc&&PW&&!PW.closed){PW.moveTo(sc.availLeft,sc.availTop);PW.resizeTo(sc.availWidth,sc.availHeight);setTimeout(resize,150)}
+    },function(){})
+  }
+}
+document.getElementById('btnWin').addEventListener('click',pwOpen);
+document.getElementById('phOk').addEventListener('click',function(){$('#rvOk').click()});
+document.getElementById('phAbsent').addEventListener('click',function(){$('#rvAbsent').click()});
+document.getElementById('phFocus').addEventListener('click',function(){if(PW&&!PW.closed)PW.focus()});
+document.getElementById('phClose').addEventListener('click',pwClose);
+window.addEventListener('beforeunload',function(){if(PW&&!PW.closed)try{PW.close()}catch(e){}});
+
 function setPresent(on){
   document.body.classList.toggle('pres',on);
   if(on){try{var p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(function(){})}catch(e){}}
