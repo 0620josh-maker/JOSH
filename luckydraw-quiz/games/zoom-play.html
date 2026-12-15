@@ -79,7 +79,7 @@ function render(){
     else{c2.appendChild(el('div','msg',(st.buzz?st.buzz.tn+' '+st.buzz.name+'님':'다른 조')+'이 정답에 도전 중입니다'));c2.appendChild(el('p','nm','결과에 따라 다시 기회가 열릴 수 있습니다.'))}
     root.appendChild(c2);
   }else if(ph==='reveal'){
-    var c3=el('div','card');c3.appendChild(el('div','nm','정답'));c3.appendChild(el('div','pts',st.ans||''));c3.firstChild.nextSibling.style.fontSize='30px';
+    var c3=el('div','card');c3.appendChild(el('div','nm','정답'));c3.appendChild(el('div','pts',st.ans||'대형 화면을 확인하세요 👀'));c3.firstChild.nextSibling.style.fontSize='30px';
     if(st.res)c3.appendChild(el('div','msg '+(st.res.t===team?'ok':''),(st.res.t===team?'🎉 우리 조 +':st.res.tn+' +')+st.res.pts+'점'));
     else c3.appendChild(el('div','msg','아쉽게도 정답자가 없습니다'));
     root.appendChild(c3);
