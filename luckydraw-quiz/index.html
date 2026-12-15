@@ -110,12 +110,16 @@ body.scr{margin:0;overflow:hidden;background:#0a0820}
 body.scr #stageWrap{position:fixed;inset:0;margin:0;border:0;border-radius:0;min-height:0}
 body.scr #rvBtns,body.scr #toast{display:none!important}
 body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag{zoom:1.5}
-#stagePH{position:relative;flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+#stagePH{position:relative;flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px solid var(--line);overflow:hidden;background:#0a0820}
 #stagePH[hidden]{display:none}
 #stagePH #gameView{border-radius:20px;background:var(--bg);z-index:6}
-#stagePH h2{margin:0;font-size:22px}#stagePH p{margin:0;color:var(--muted)}
-#stagePH .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#phToast{min-height:20px;color:var(--gold)}
+#mirrorBox{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#mirrorHost{position:absolute;left:0;top:0;transform-origin:0 0}
+#phNote{position:absolute;top:10px;right:10px;z-index:8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#15123aee;border:1px solid var(--gold);border-radius:12px;padding:6px 10px;font-size:13px;color:var(--gold);box-shadow:0 4px 20px #0008}
+#phNote .btn2{padding:4px 10px;font-size:12px}
+#phToast{flex-basis:100%;min-height:0;color:var(--ink);font-size:12px}
+#phToast:empty{display:none}
+#phRv{position:absolute;left:0;right:0;bottom:14px;z-index:8;display:flex;gap:10px;justify-content:center}
 #scrHint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#ffd23fee;color:#222;border:0;border-radius:999px;padding:10px 20px;font:700 16px sans-serif;cursor:pointer}
 body.aud #prizeTag,body.aud #poolTag,body.aud #teamTag{zoom:1.5}
 body:not(.aud) #audWait{display:none}
@@ -153,7 +157,7 @@ body:not(.aud) #audWait{display:none}
 <button class="ghost" id="btnSound" type="button" aria-pressed="true">소리 켬</button>
 <button class="ghost" id="btnFs" type="button">전체화면</button>
 </header>
-<div id="stagePH" hidden><h2>🖥 발표 화면이 별도 창에서 진행 중입니다</h2><p>그 창을 확장 모니터(대형 스크린)로 옮기고 창 안의 '클릭하면 전체화면' 버튼을 누르세요.<br>추첨 시작·화면 전환은 이 화면에서 그대로 하시면 됩니다.</p><div class="row"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button><button type="button" class="btn2" id="phFocus">발표 창 앞으로</button><button type="button" class="btn2 warn" id="phClose">발표 창 닫기</button></div><div id="phToast"></div></div>
+<div id="stagePH" hidden><div id="mirrorBox"><div id="mirrorHost"></div></div><div id="phNote"><span>🖥 발표 화면이 별도 창에서 송출 중</span><button type="button" class="btn2" id="phFocus">창 앞으로</button><button type="button" class="btn2 warn" id="phClose">닫기</button><div id="phToast"></div></div><div id="phRv"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button></div></div>
 <div id="stageWrap">
 <canvas id="cv"></canvas>
 <canvas id="fx"></canvas>
@@ -1271,8 +1275,48 @@ function setView(v){
 
 /* ---------- present / save ---------- */
 /* ---------- 발표 화면 별도 창 (확장 모니터용) ---------- */
+
+/* 발표 창 내용을 허브 PC 화면에도 똑같이 보여주는 거울 (보기 전용) */
+var MR={sh:null,obs:null,raf:0,mcv:null,mfx:null,pend:0,ro:null};
+function mirrorBuild(){
+  var host=document.getElementById('mirrorHost');if(!host||!PW||PW.closed)return;
+  if(!MR.sh)MR.sh=host.attachShadow({mode:'open'});
+  var sh=MR.sh;sh.textContent='';
+  document.querySelectorAll('style,link[rel="stylesheet"]').forEach(function(n){sh.appendChild(n.cloneNode(true))});
+  var ex=document.createElement('style');ex.textContent='.scrm #prizeTag,.scrm #poolTag,.scrm #teamTag{zoom:1.5}.scrm #rvBtns,.scrm #toast{display:none!important}.scrm{position:absolute;inset:0;overflow:hidden;background:#0a0820;pointer-events:none}';sh.appendChild(ex);
+  var box=document.createElement('div');box.className='scrm';
+  var cl=wrap.cloneNode(true);cl.style.cssText='position:absolute;inset:0;margin:0;border:0;border-radius:0;min-height:0';
+  box.appendChild(cl);sh.appendChild(box);
+  MR.mcv=sh.querySelector('#cv');MR.mfx=sh.querySelector('#fx');mirrorDraw();
+}
+function mirrorDraw(){
+  [[cv,MR.mcv],[fx,MR.mfx]].forEach(function(p){
+    var a=p[0],b=p[1];if(!a||!b||!a.width)return;
+    if(b.width!==a.width||b.height!==a.height){b.width=a.width;b.height=a.height}
+    var x=b.getContext('2d');x.clearRect(0,0,b.width,b.height);x.drawImage(a,0,0);
+  });
+}
+function mirrorLayout(){
+  var host=document.getElementById('mirrorHost'),box=document.getElementById('mirrorBox');if(!host||!box||!PW||PW.closed)return;
+  var pw=Math.max(300,PW.innerWidth),ph=Math.max(200,PW.innerHeight),aw=box.clientWidth,ah=box.clientHeight;if(!aw||!ah)return;
+  var sc=Math.min(aw/pw,ah/ph);
+  host.style.width=pw+'px';host.style.height=ph+'px';host.style.transform='scale('+sc+')';
+  host.style.left=((aw-pw*sc)/2)+'px';host.style.top=((ah-ph*sc)/2)+'px';
+}
+function mirrorStart(){
+  mirrorBuild();mirrorLayout();
+  MR.obs=new MutationObserver(function(){if(MR.pend)return;MR.pend=1;requestAnimationFrame(function(){MR.pend=0;mirrorBuild()})});
+  MR.obs.observe(wrap,{childList:true,subtree:true,attributes:true,characterData:true});
+  (function lp(){if(!PW||PW.closed){MR.raf=0;return}mirrorDraw();MR.raf=requestAnimationFrame(lp)})();
+  if(window.ResizeObserver){MR.ro=new ResizeObserver(mirrorLayout);MR.ro.observe(document.getElementById('mirrorBox'))}
+  PW.addEventListener('resize',mirrorLayout);
+}
+function mirrorStop(){
+  if(MR.obs){MR.obs.disconnect();MR.obs=null}if(MR.ro){MR.ro.disconnect();MR.ro=null}
+  if(MR.sh)MR.sh.textContent='';MR.mcv=MR.mfx=null;
+}
 function pwClose(){
-  clearInterval(pwClose.t);
+  clearInterval(pwClose.t);mirrorStop();
   var ph=document.getElementById('stagePH');
   var gv0=document.getElementById('gameView');if(gv0&&ph.contains(gv0)&&wrap.ownerDocument!==document){}
   if(wrap.ownerDocument!==document){try{ph.parentNode.insertBefore(document.adoptNode(wrap),ph)}catch(e){}}
@@ -1286,7 +1330,7 @@ function pwSyncGame(){
   var sg=d.getElementById('scrGame'),sf=d.getElementById('scrFrame'),sm=d.getElementById('scrMsg');if(!sg)return;
   var qr=$('#qrOv'),tv=$('#tapView');
   var on=S.view==='game'&&!(qr&&!qr.hidden)&&!(tv&&!tv.hidden);
-  sg.hidden=!on;if(!on)return;
+  sg.style.display=on?'flex':'none';if(!on)return;
   var g0=S.game&&(window.GAMES||[]).filter(function(x){return x.id===S.game})[0];
   if(g0&&g0.screen){
     var u=new URL(g0.screen,location.href).href+(MOCKQ?'&mock':'')+'#'+hubRoom();
@@ -1305,7 +1349,7 @@ function pwOpen(){
   PW=w;ph.hidden=false;ph.appendChild(document.adoptNode(document.getElementById('gameView')||$('#gameView')));
   w.addEventListener('resize',resize);w.document.addEventListener('keydown',onKey);
   w.addEventListener('pagehide',pwClose);
-  var sg=w.document.createElement('div');sg.id='scrGame';sg.hidden=true;sg.style.cssText='position:fixed;inset:0;z-index:5;background:#0b0922;color:#f4f1ff;display:flex;align-items:center;justify-content:center;font:700 44px sans-serif';
+  var sg=w.document.createElement('div');sg.id='scrGame';sg.style.cssText='position:fixed;inset:0;z-index:5;background:#0b0922;color:#f4f1ff;display:none;align-items:center;justify-content:center;font:700 44px sans-serif';
   var sm=w.document.createElement('div');sm.id='scrMsg';sm.textContent='🎮 조별게임';sg.appendChild(sm);
   var sf=w.document.createElement('iframe');sf.id='scrFrame';sf.title='조별게임 화면';sf.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:none';sg.appendChild(sf);
   w.document.body.appendChild(sg);
@@ -1318,7 +1362,7 @@ function pwOpen(){
     document.getElementById('phOk').hidden=!on;document.getElementById('phAbsent').hidden=!on;
     pwSyncGame();
   },400);
-  setTimeout(resize,80);
+  setTimeout(resize,80);setTimeout(mirrorStart,120);
   if(window.getScreenDetails){
     window.getScreenDetails().then(function(d){
       var sc=d.screens.filter(function(x){return x!==d.currentScreen})[0];
