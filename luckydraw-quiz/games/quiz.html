@@ -353,9 +353,10 @@ $('#bSaveSet').onclick=function(){
 $('#teamsTx').value=S.teamsTx;$('#timeIn').value=S.timeSec;$('#p0').value=S.p0;$('#pstep').value=S.pstep;$('#qTx').value=S.qTx;
 room=(location.hash||'').replace('#','').trim();
 load();
+var scrKey='';
 if(SCR){
   bcOpen();
-  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;G=m.G;teams=m.teams;qs=m.qs;S.timeSec=m.timeSec;S.p0=m.p0;S.pstep=m.pstep;render()};
+  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;var left=m.G.left,k=JSON.stringify([m.G.phase,m.G.qi,m.G.hi,m.G.paused,m.G.rec,m.G.shown,m.G.sc,m.G.final,m.teams.order,m.qs,m.timeSec,m.p0,m.pstep]);G=m.G;teams=m.teams;qs=m.qs;S.timeSec=m.timeSec;S.p0=m.p0;S.pstep=m.pstep;if(k!==scrKey){scrKey=k;render()}else renderTimer()};
   var hl=function(){if(!G&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
   render();
   setInterval(function(){if(!G){var m=$('#main');if(!m.firstChild){var d=el('div','sub','조별게임 준비 중입니다');d.style.cssText='margin:auto;text-align:center;color:var(--muted);font-size:28px';m.appendChild(d)}}},800);
