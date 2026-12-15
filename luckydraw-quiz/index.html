@@ -109,6 +109,7 @@ body.aud #rvBtns{display:none}
 body.scr{margin:0;overflow:hidden;background:#0a0820}
 body.scr #stageWrap{position:fixed;inset:0;margin:0;border:0;border-radius:0;min-height:0}
 body.scr #rvBtns,body.scr #toast{display:none!important}
+body.scr.qrpin #poolTag{right:clamp(170px,14vw,260px)}
 body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag{zoom:1.5}
 #stagePH{position:relative;flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px solid var(--line);overflow:hidden;background:#0a0820}
 #stagePH[hidden]{display:none}
@@ -117,6 +118,7 @@ body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag{zoom:1.5}
 #mirrorHost{position:absolute;left:0;top:0;transform-origin:0 0}
 #phNote{position:absolute;top:10px;right:10px;z-index:8;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#15123aee;border:1px solid var(--gold);border-radius:12px;padding:6px 10px;font-size:13px;color:var(--gold);box-shadow:0 4px 20px #0008}
 #phNote .btn2{padding:4px 10px;font-size:12px}
+#phNote label{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-size:12px;cursor:pointer}
 #phToast{flex-basis:100%;min-height:0;color:var(--ink);font-size:12px}
 #phToast:empty{display:none}
 #phRv{position:absolute;left:0;right:0;bottom:14px;z-index:8;display:flex;gap:10px;justify-content:center}
@@ -157,7 +159,7 @@ body:not(.aud) #audWait{display:none}
 <button class="ghost" id="btnSound" type="button" aria-pressed="true">소리 켬</button>
 <button class="ghost" id="btnFs" type="button">전체화면</button>
 </header>
-<div id="stagePH" hidden><div id="mirrorBox"><div id="mirrorHost"></div></div><div id="phNote"><span>🖥 발표 화면이 별도 창에서 송출 중</span><button type="button" class="btn2" id="phFocus">창 앞으로</button><button type="button" class="btn2 warn" id="phClose">닫기</button><div id="phToast"></div></div><div id="phRv"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button></div></div>
+<div id="stagePH" hidden><div id="mirrorBox"><div id="mirrorHost"></div></div><div id="phNote"><span>🖥 발표 화면이 별도 창에서 송출 중</span><label><input type="checkbox" id="phQr"> QR 항상 표시</label><button type="button" class="btn2" id="phFocus">창 앞으로</button><button type="button" class="btn2 warn" id="phClose">닫기</button><div id="phToast"></div></div><div id="phRv"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button></div></div>
 <div id="stageWrap">
 <canvas id="cv"></canvas>
 <canvas id="fx"></canvas>
@@ -1325,6 +1327,20 @@ function pwClose(){
   var w=PW;PW=null;try{if(w&&!w.closed)w.close()}catch(e){}
   setTimeout(resize,50);
 }
+var QRSVG='';
+function pwSyncQr(){
+  var d=PW&&!PW.closed?PW.document:null;if(!d)return;
+  var qb=d.getElementById('scrQr');if(!qb)return;
+  var pin=!!(document.getElementById('phQr')&&document.getElementById('phQr').checked);
+  if(pin)hubOpen();
+  var big=$('#qrOv'),bigOn=!!(big&&!big.hidden);
+  var on=pin&&!bigOn;
+  d.body.classList.toggle('qrpin',pin&&!bigOn);
+  qb.style.display=on?'block':'none';
+  if(on&&!qb.firstChild){
+    try{if(!QRSVG){var q=qrcode(0,'M');q.addData(joinUrl());q.make();QRSVG=q.createSvgTag({cellSize:6,margin:0,scalable:true})}qb.innerHTML=QRSVG+'<div style="margin-top:4px">📱 QR로 참여</div>';var sv=qb.querySelector('svg');if(sv){sv.style.cssText='display:block;width:100%;height:auto'}}catch(e){qb.textContent='QR 생성 실패'}
+  }
+}
 function pwSyncGame(){
   var d=PW&&!PW.closed?PW.document:null;if(!d)return;
   var sg=d.getElementById('scrGame'),sf=d.getElementById('scrFrame'),sm=d.getElementById('scrMsg');if(!sg)return;
@@ -1353,6 +1369,8 @@ function pwOpen(){
   var sm=w.document.createElement('div');sm.id='scrMsg';sm.textContent='🎮 조별게임';sg.appendChild(sm);
   var sf=w.document.createElement('iframe');sf.id='scrFrame';sf.title='조별게임 화면';sf.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:none';sg.appendChild(sf);
   w.document.body.appendChild(sg);
+  var qb=w.document.createElement('div');qb.id='scrQr';qb.style.cssText='position:fixed;top:12px;right:12px;z-index:60;background:#fff;border-radius:14px;padding:10px;width:clamp(150px,12vw,240px);box-shadow:0 6px 30px #000a;display:none;text-align:center;font:700 clamp(11px,1vw,16px) sans-serif;color:#222';
+  w.document.body.appendChild(qb);
   var b=w.document.createElement('button');b.id='scrHint';b.type='button';b.textContent='클릭하면 전체화면';
   b.addEventListener('click',function(){try{w.document.documentElement.requestFullscreen().catch(function(){})}catch(e){}b.remove()});
   w.document.body.appendChild(b);
@@ -1360,7 +1378,7 @@ function pwOpen(){
     if(!PW||PW.closed){pwClose();return}
     var rv=$('#reveal'),on=!!rv&&!rv.hidden;
     document.getElementById('phOk').hidden=!on;document.getElementById('phAbsent').hidden=!on;
-    pwSyncGame();
+    pwSyncGame();pwSyncQr();
   },400);
   setTimeout(resize,80);setTimeout(mirrorStart,120);
   if(window.getScreenDetails){
@@ -1371,6 +1389,7 @@ function pwOpen(){
   }
 }
 document.getElementById('btnWin').addEventListener('click',pwOpen);
+(function(){var q=document.getElementById('phQr');try{q.checked=localStorage.getItem('hub.qrpin')==='1'}catch(e){}q.addEventListener('change',function(){try{localStorage.setItem('hub.qrpin',q.checked?'1':'0')}catch(e){}pwSyncQr()})})();
 document.getElementById('phOk').addEventListener('click',function(){$('#rvOk').click()});
 document.getElementById('phAbsent').addEventListener('click',function(){$('#rvAbsent').click()});
 document.getElementById('phFocus').addEventListener('click',function(){if(PW&&!PW.closed)PW.focus()});

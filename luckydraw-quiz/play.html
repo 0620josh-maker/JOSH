@@ -92,7 +92,15 @@ function header(){
   var ti=myTeam(),m=$('#me');m.textContent='';
   if(name){m.appendChild(document.createTextNode(name));var s=el('small','',(ti>=0?hub.teams[ti].n+' · ':'')+'');var c=el('span','');c.id='conn';s.appendChild(c);m.appendChild(s);conn()}
 }
+var curGame='';
 function render(){
+  /* 게임 탭에서는 이미 열린 게임 화면(iframe)을 다시 만들지 않는다: 진행자 상태가 갱신될 때마다 화면이 초기화되는 문제 방지 */
+  if(name&&hub&&tab==='game'&&curGame&&hub.game===curGame&&document.getElementById('gf')){
+    $('#nav').hidden=false;header();
+    document.querySelectorAll('#nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t==='game')});
+    postMe();return;
+  }
+  curGame='';
   body.textContent='';
   if(!name){
     $('#nav').hidden=true;
@@ -159,6 +167,7 @@ function renderTap(tp){
 function renderGame(){
   var g=hub.game&&window.GAMES&&window.GAMES.filter(function(x){return x.id===hub.game})[0];
   if(!g){var c=el('div','card msg','진행 중인 조별게임이 없습니다.\n게임이 시작되면 여기에 나타납니다.');c.style.whiteSpace='pre-line';body.appendChild(c);return}
+  curGame=g.id;
   var f=document.createElement('iframe');f.id='gf';f.title=g.name;f.src=g.play+(mock?'?mock':'')+'#'+room;f.onload=postMe;body.appendChild(f);
 }
 /* 탭 숫자 전송 + 타이머 */
