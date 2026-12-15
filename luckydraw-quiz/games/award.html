@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>올해의 CMO상 · 진행</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{--bg:#0b0922;--panel:#15123a;--line:#2b2760;--ink:#f4f1ff;--muted:#a49fd0;--gold:#ffc93c;--pink:#ff3d8d;--cyan:#2ee6ff;--green:#37ffb0;--red:#ff5d6c;--display:'Black Han Sans','Noto Sans KR',sans-serif;--body:'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:grid;grid-template-columns:1fr 360px;height:100%}
+#stageWrap{position:relative;overflow:hidden;padding:24px 32px;display:flex;flex-direction:column;min-height:0;background:radial-gradient(1200px 600px at 30% -10%,#2a1f6b55,transparent),var(--bg)}
+#main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.btn{background:#211d52;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--gold)}
+.btn.gold{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+.btn.pink{background:var(--pink);border-color:var(--pink);font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ttl{font:400 clamp(30px,4.5vw,64px) var(--display);color:var(--gold);text-shadow:0 0 30px #ffc93c55}
+.qn{font:400 clamp(20px,2.4vw,32px) var(--display);color:var(--pink)}
+.q{font:400 clamp(36px,6vw,92px)/1.2 var(--display);word-break:keep-all;max-width:1400px}
+.sub{color:var(--muted);font-size:clamp(16px,1.8vw,26px)}
+.cnt{font:400 clamp(30px,4vw,58px) var(--display);color:var(--cyan)}
+.pulse{animation:pls 1.6s ease-in-out infinite}
+@keyframes pls{50%{opacity:.45}}
+.rows{display:flex;flex-direction:column;gap:12px;width:min(1100px,100%)}
+.rrow{display:flex;align-items:center;gap:20px;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:12px 28px}
+.rrow .md{font-size:clamp(34px,4.5vw,64px)}
+.rrow .nm{font:400 clamp(32px,5vw,72px) var(--display);flex:1;text-align:left;word-break:keep-all}
+.rrow .vt{font:400 clamp(24px,3vw,44px) var(--display);color:var(--gold)}
+.rrow.r1{border-color:var(--gold);box-shadow:0 0 40px #ffc93c66;background:linear-gradient(90deg,#3a2c0a,var(--panel))}
+.rrow.fresh{animation:pop .7s}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.sumrow{display:flex;gap:16px;align-items:baseline;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 20px;width:min(1100px,100%);text-align:left}
+.sumrow span{color:var(--muted);font-size:clamp(14px,1.6vw,22px)}
+.sumrow b{font:400 clamp(20px,2.6vw,38px) var(--display);color:var(--gold)}
+#panel{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;min-height:0}
+#panel h2{margin:0 0 8px;font:400 18px var(--display);color:var(--cyan)}
+.fld{display:flex;flex-direction:column;gap:6px}.fld label{font-weight:700;font-size:13px}
+.fld textarea{width:100%;background:#0d0b2c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-height:120px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.note{font-size:12px;color:var(--muted);margin:0}
+#tally div{display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;background:#0d0b2c;border:1px solid var(--line);margin-bottom:4px;font-size:13px}
+#tally b{color:var(--gold)}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;background:#0d0b2c;border:1px solid var(--line);border-radius:10px;padding:8px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
+@media(max-width:900px){#app{grid-template-columns:1fr}#panel{border-left:0;border-top:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="stageWrap"><div id="main"></div></section>
+<aside id="panel">
+<div class="note" id="netSt">연결 중...</div>
+<div class="tabs"><button type="button" id="tabRun" aria-pressed="true">진행</button><button type="button" id="tabSet" aria-pressed="false">설정</button></div>
+<div id="paneRun">
+<h2>진행</h2>
+<div class="row" style="margin-bottom:8px"><button class="btn pink" id="bNext" type="button">첫 질문 시작</button></div>
+<div class="row" style="margin-bottom:8px"><button class="btn gold" id="bClose" type="button" disabled>투표 마감 · 결과 준비</button></div>
+<div class="row" style="margin-bottom:8px"><button class="btn gold" id="bStep" type="button" disabled>다음 순위 공개 ▶</button></div>
+<p class="note" id="info"></p>
+<h2 style="margin-top:14px">실시간 득표 (진행자만 보임)</h2>
+<div id="tally"></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="bReset" type="button">처음부터 다시</button></div>
+</div>
+<div id="paneSet" hidden>
+<h2>설정</h2>
+<div class="fld"><label for="qTx">질문 (한 줄에 하나, 위에서부터 차례로)</label><textarea id="qTx" spellcheck="false" style="min-height:240px"></textarea></div>
+<div class="fld" style="margin-top:12px"><label for="candTx">후보 명단 (비우면 조편성 명단을 사용)</label><textarea id="candTx" spellcheck="false" placeholder="한 줄에 한 명"></textarea></div>
+<div class="fld" style="margin-top:12px"><label for="exTx">후보에서 제외할 사람 (한 줄에 한 명)</label><textarea id="exTx" spellcheck="false" style="min-height:70px"></textarea>
+<p class="note">제외한 사람은 투표할 수는 있지만 뽑히지는 않습니다. 본인에게는 투표할 수 없습니다.</p></div>
+<div class="row" style="margin-top:8px"><button class="btn gold" id="bSaveSet" type="button">설정 저장</button><button class="btn" id="bDefQ" type="button">기본 질문으로</button></div>
+<p class="note" id="setMsg"></p>
+</div>
+</aside>
+</div>
+<script src="../net.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var SCR=/[?&]view=screen/.test(location.search);if(SCR)document.body.classList.add('scrv');
+var TITLE='올해의 CMO상';
+var DEFQ='같이 프로젝트를 해야한다면 이 사람과!\n내가 고민 상담하고 싶은 사람은?!\n올해 가장 야근을 많이 한 사람은?!\n최고 분위기 메이커인 사람은?!\n최고 트렌드 세터인 사람은?!\n최고 패션 센스인 사람은?!\n밥 먹으면서 가장 친해지고 싶은 사람은?\n여/남동생이 있다면 소개해주고 싶은 사람은?\n올해 가장 고마웠던 사람은?!';
+var S={qTx:DEFQ,candTx:'',exTx:''};
+try{var sv=JSON.parse(localStorage.getItem('aw.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
+var G=null,net=null,room='',hubNames=[],bc=null,V=null;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function lines(t){return String(t||'').split(/\n/).map(function(s){return s.trim()}).filter(Boolean)}
+function qs(){return lines(S.qTx)}
+function cands(){
+  var base=lines(S.candTx);if(!base.length)base=hubNames.slice();
+  var ex={};lines(S.exTx).forEach(function(n){ex[n]=1});
+  var seen={},out=[];base.forEach(function(n){if(!ex[n]&&!seen[n]){seen[n]=1;out.push(n)}});
+  return out.sort(function(a,b){return a.localeCompare(b,'ko')});
+}
+function newG(){return{phase:'lobby',qi:-1,votes:{},step:0,done:[],final:false}}
+function saveG(){try{if(G&&room)localStorage.setItem('aw.g.'+room,JSON.stringify(G))}catch(e){}}
+function saveSet(){try{localStorage.setItem('aw.set',JSON.stringify(S))}catch(e){}}
+/* 득표 집계: 같은 득표수끼리 공동 순위 */
+function groupsNow(){
+  var cnt={};Object.keys(G.votes).forEach(function(v){var p=G.votes[v];cnt[p]=(cnt[p]||0)+1});
+  var arr=Object.keys(cnt).map(function(n){return{n:n,c:cnt[n]}}).sort(function(a,b){return b.c-a.c||a.n.localeCompare(b.n,'ko')});
+  var gs=[];arr.forEach(function(x){var g=gs[gs.length-1];if(g&&g.c===x.c)g.names.push(x.n);else gs.push({c:x.c,names:[x.n]})});
+  return gs.slice(0,3).map(function(g,i){return{r:i+1,c:g.c,names:g.names.slice(0,6)}});
+}
+function viewOut(){
+  var Q=qs(),v={v:1,title:TITLE,ph:G.final?'final':G.phase,qi:G.qi,qn:Q.length,q:Q[G.qi]||'',n:Object.keys(G.votes).length};
+  if(G.phase==='result'&&!G.final){
+    var gs=groupsNow(),show=gs.slice(Math.max(0,gs.length-G.step));
+    v.groups=show;v.gmax=gs.length;v.step=G.step;
+  }
+  if(G.final||G.phase==='lobby')v.done=G.done;
+  return v;
+}
+function publish(){
+  saveG();V=viewOut();
+  if(net){var o=JSON.parse(JSON.stringify(V));if(G.phase==='vote')o.cands=cands();net.pub('g/award/state',o,true,true)}
+  if(bc)try{bc.postMessage({t:'snap',v:V})}catch(e){}
+  render();
+}
+function onVote(o){
+  if(!G||!o||G.phase!=='vote')return;
+  var rep=function(x){if(net&&o.pid)net.pub('g/award/to/'+o.pid,x)};
+  var voter=String(o.name||'').trim().slice(0,20),pick=String(o.pick||'').trim();
+  if(o.qi!==G.qi){rep({ok:false,why:'closed',qi:o.qi});return}
+  if(!voter){rep({ok:false,why:'name',qi:o.qi});return}
+  if(cands().indexOf(pick)<0){rep({ok:false,why:'bad',qi:o.qi});return}
+  if(pick===voter){rep({ok:false,why:'self',qi:o.qi});return}
+  G.votes[voter]=pick;rep({ok:true,pick:pick,qi:G.qi});publish();
+}
+/* ---------- 진행 ---------- */
+function next(){
+  var Q=qs();if(!Q.length){alert('설정 탭에서 질문을 먼저 입력하세요.');return}
+  if(G.phase==='result'&&G.qi>=Q.length-1){G.final=true;publish();return}
+  G.qi++;G.phase='vote';G.votes={};G.step=0;G.final=false;publish();
+}
+function closeVote(){if(G.phase!=='vote')return;G.phase='result';G.step=0;publish()}
+function stepReveal(){
+  if(G.phase!=='result')return;var gs=groupsNow();
+  if(G.step<gs.length){G.step++;
+    if(G.step>=gs.length){G.done[G.qi]={q:qs()[G.qi],names:gs[0]?gs[0].names:[],c:gs[0]?gs[0].c:0}}
+    publish();
+  }
+}
+/* ---------- 화면 ---------- */
+var MEDAL=['🥇','🥈','🥉'];
+function renderView(v,main){
+  main.textContent='';
+  if(!v){main.appendChild(el('div','sub','진행자를 기다리는 중입니다'));return}
+  if(v.ph==='lobby'){
+    main.appendChild(el('div','ttl','🏆 '+v.title));
+    main.appendChild(el('div','sub','휴대폰으로 이름을 적어 투표하세요 · 총 '+v.qn+'개 부문'));
+    return;
+  }
+  if(v.ph==='final'){
+    main.appendChild(el('div','ttl','🏆 '+v.title+' 수상자'));
+    (v.done||[]).forEach(function(d){if(!d)return;var r=el('div','sumrow');r.appendChild(el('span','',d.q));r.appendChild(el('b','',d.names.join(', ')));main.appendChild(r)});
+    return;
+  }
+  main.appendChild(el('div','qn','🏆 '+v.title+' · '+(v.qi+1)+' / '+v.qn));
+  main.appendChild(el('div','q',v.q));
+  if(v.ph==='vote'){
+    main.appendChild(el('div','cnt',v.n+'명 투표 완료'));
+    main.appendChild(el('div','sub pulse','휴대폰에서 이름을 골라 투표하세요'));
+  }else{
+    if(!v.step){main.appendChild(el('div','sub pulse','결과를 공개합니다...'));return}
+    var box=el('div','rows');
+    (v.groups||[]).forEach(function(g){
+      var r=el('div','rrow r'+g.r+((g.r===v.gmax-v.step+1)?' fresh':''));
+      r.appendChild(el('span','md',MEDAL[g.r-1]||''));r.appendChild(el('span','nm',g.names.join(', ')));r.appendChild(el('span','vt',g.c+'표'));
+      box.appendChild(r);
+    });
+    main.appendChild(box);
+  }
+}
+function render(){
+  if(SCR)return;
+  if(!G)return;
+  renderView(V||viewOut(),$('#main'));
+  var Q=qs(),ph=G.phase;
+  $('#bNext').disabled=ph==='vote'||(ph==='result'&&G.step<groupsNow().length&&!G.final)||G.final;
+  $('#bNext').textContent=ph==='lobby'?'첫 질문 시작':(G.qi>=Q.length-1?'최종 수상자 보기':'다음 질문');
+  $('#bClose').disabled=ph!=='vote';
+  $('#bStep').disabled=!(ph==='result'&&G.step<groupsNow().length);
+  var cs=cands();
+  $('#info').textContent=(cs.length?'후보 '+cs.length+'명':'후보 명단이 없습니다. 조편성을 먼저 하거나 설정에서 입력하세요.')+(G.qi>=0?' · 질문 '+(G.qi+1)+' / '+Q.length:'');
+  var tl=$('#tally');tl.textContent='';
+  var gs=[];var cnt={};Object.keys(G.votes).forEach(function(k){var p=G.votes[k];cnt[p]=(cnt[p]||0)+1});
+  Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,'ko')}).slice(0,12).forEach(function(n){var d=el('div','');d.appendChild(el('span','',n));d.appendChild(el('b','',cnt[n]+'표'));tl.appendChild(d)});
+  if(!tl.children.length)tl.appendChild(el('div','','아직 투표가 없습니다.'));
+}
+function setTab(t){$('#paneRun').hidden=t!=='run';$('#paneSet').hidden=t!=='set';$('#tabRun').setAttribute('aria-pressed',t==='run');$('#tabSet').setAttribute('aria-pressed',t==='set')}
+/* ---------- 시작 ---------- */
+room=(location.hash||'').replace('#','').trim();
+function bcOpen(){if(bc||!room)return;try{bc=new BroadcastChannel('lkaw-scr-'+room)}catch(e){}}
+if(SCR){
+  bcOpen();
+  if(bc)bc.onmessage=function(e){var m=e.data;if(m&&m.t==='snap'){V=m.v;var k=JSON.stringify(V);if(k!==SCR.k){SCR.k=k;renderView(V,$('#main'))}}};
+  SCR={k:''};
+  var hl=function(){if(!V&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
+  renderView(null,$('#main'));
+}else{
+  $('#qTx').value=S.qTx;$('#candTx').value=S.candTx;$('#exTx').value=S.exTx;
+  $('#tabRun').onclick=function(){setTab('run')};$('#tabSet').onclick=function(){setTab('set')};
+  $('#bNext').onclick=next;$('#bClose').onclick=closeVote;$('#bStep').onclick=stepReveal;
+  $('#bReset').onclick=function(){if(!confirm('투표 결과와 진행 상황을 모두 지우고 처음부터 다시 시작합니다.'))return;G=newG();publish()};
+  $('#bDefQ').onclick=function(){$('#qTx').value=DEFQ};
+  $('#bSaveSet').onclick=function(){S.qTx=$('#qTx').value;S.candTx=$('#candTx').value;S.exTx=$('#exTx').value;saveSet();$('#setMsg').textContent='저장했습니다. 질문 '+qs().length+'개, 후보 '+cands().length+'명.';if(G)publish()};
+  window.addEventListener('message',function(e){
+    var m=e.data;if(!m||m.t!=='hub')return;
+    if(m.room&&!room){room=m.room}
+    if(Array.isArray(m.teams)){var nm=[];m.teams.forEach(function(t){(t.m||[]).forEach(function(n){nm.push(n)})});hubNames=nm;if(G)publish()}
+  });
+  bcOpen();
+  function begin(){
+    if(!room)return;bcOpen();
+    if(!G){try{G=JSON.parse(localStorage.getItem('aw.g.'+room)||'null')}catch(e){}if(!G||!G.votes)G=newG()}
+    if(!net)net=Net.open(room,function(t,o){if(t==='g/award/vote')onVote(o)},function(s){var e=$('#netSt');e.textContent=s==='on'?'연결됨':(s==='lib'?'통신 라이브러리 오류':'연결 중...');if(s==='on'&&G)publish()});
+    if(bc)bc.onmessage=function(e){if(e.data&&e.data.t==='hello'&&G)publish()};
+    publish();
+  }
+  begin();setInterval(function(){if(!G)begin()},1000);
+  try{parent.postMessage({t:'game-ready',id:'award'},'*')}catch(e){}
+  if(G)render();
+}
+})();
+</script>
+</body>
+</html>
