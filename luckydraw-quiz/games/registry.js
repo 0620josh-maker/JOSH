@@ -4,6 +4,6 @@ window.GAMES=[
    admin:'games/quiz.html',screen:'games/quiz.html?view=screen',play:'games/quiz-play.html'},
   {id:'award',name:'올해의 CMO상',icon:'🏆',desc:'질문마다 휴대폰으로 사람 이름을 골라 투표하고, 득표 TOP 3를 순서대로 발표합니다.',
    admin:'games/award.html',screen:'games/award.html?view=screen',play:'games/award-play.html'},
-  {id:'zoom',name:'제품 줌아웃 퀴즈',icon:'🔍',desc:'확대된 제품 이미지가 5단계로 점점 넓어집니다. 가장 먼저 정답 버튼을 누른 조가 구두로 답하고, 진행자가 인정하면 점수(10→2점)를 얻습니다.',
+  {id:'zoom',name:'27년의 히트상품! 나야나!',icon:'🔍',desc:'확대된 제품 이미지가 5단계로 점점 넓어집니다. 가장 먼저 정답 버튼을 누른 조가 구두로 답하고, 진행자가 인정하면 점수(10→2점)를 얻습니다.',
    admin:'games/zoom.html',screen:'games/zoom.html?view=screen',play:'games/zoom-play.html'}
 ];

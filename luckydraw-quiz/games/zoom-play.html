@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>제품 줌아웃 퀴즈</title>
+<title>27년의 히트상품! 나야나!</title>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
@@ -56,7 +56,7 @@ function press(){
 }
 function render(){
   root.textContent='';
-  root.appendChild(el('div','nm','🔍 제품 줌아웃 퀴즈'+(name?' · '+name:'')+(tn?' · '+tn:'')));
+  root.appendChild(el('div','nm','🔍 27년의 히트상품! 나야나!'+(name?' · '+name:'')+(tn?' · '+tn:'')));
   if(!st){root.appendChild(el('div','card msg','진행자가 시작하기를 기다리는 중입니다.'));return}
   var ph=st.ph;
   if(ph==='lobby'){root.appendChild(el('div','card msg','곧 시작합니다. 큰 화면을 보세요!'));score();return}
