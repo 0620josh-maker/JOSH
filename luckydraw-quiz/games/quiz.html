@@ -74,6 +74,8 @@ header h1{margin:0;font:400 24px var(--display);color:var(--gold);margin-right:a
 #log .ok{border-color:var(--green)}#log .no{border-color:var(--red)}
 .tabs{display:flex;gap:6px}.tabs button{flex:1;background:#0d0b2c;border:1px solid var(--line);border-radius:10px;padding:8px}
 .tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+body.scrv #panel{display:none}
+body.scrv #app{grid-template-columns:1fr}
 body.pres header,body.pres #panel{display:none}
 body.pres #app{grid-template-columns:1fr;grid-template-rows:1fr}
 #presExit{display:none;position:fixed;top:10px;right:10px;z-index:9;opacity:.3}
@@ -124,6 +126,7 @@ var $=function(s){return document.querySelector(s)};
 var SAMPLE='정답: 세종대왕 | 세종\n1) 조선의 네 번째 왕\n2) 집현전 학자들을 키움\n3) 측우기와 해시계 제작을 지원\n4) 장영실을 등용\n5) 훈민정음을 창제\n---\n정답: 이순신\n1) 거북선\n2) 명량\n3) 난중일기\n4) 한산도대첩\n5) 임진왜란의 영웅\n---\n정답: 스티브 잡스 | 잡스\n1) 사과\n2) 검은 터틀넥\n3) 픽사\n4) 아이폰을 소개\n5) 애플의 공동 창업자';
 var S={teamsTx:'',timeSec:15,p0:10,pstep:2,qTx:SAMPLE};
 try{var sv=JSON.parse(localStorage.getItem('qz.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
+var SCR=/[?&]view=screen/.test(location.search);if(SCR)document.body.classList.add('scrv');
 var G=null; // 진행 상태
 var net=null,room='',players={},teams=[],qs=[],tick=null,lastTick=0;
 function esc(t){return String(t==null?'':t)}
@@ -177,7 +180,15 @@ function stateOut(){
   if(G.phase==='reveal'&&q){o.ans=q.a[0];o.res=teams.order.map(function(n,i){var r=G.rec[i];return r?{p:r.pts,ok:r.ok,txt:r.txt,by:r.name}:null})}
   return o;
 }
-function publish(){if(net&&G)net.pub('g/quiz/state',stateOut(),true,true);saveG();render()}
+/* 발표 화면(참가자용)으로 보내는 복사본. 정답은 공개 단계에서만 담습니다. */
+var bc=null,lastPost=0;
+function bcOpen(){if(bc||!room)return;try{bc=new BroadcastChannel('lkqz-scr-'+room);if(!SCR)bc.onmessage=function(e){if(e.data&&e.data.t==='hello')snapPost()}}catch(e){}}
+function snapPost(){
+  if(SCR||!G)return;bcOpen();if(!bc)return;
+  try{bc.postMessage({t:'snap',G:G,teams:teams,timeSec:S.timeSec,p0:S.p0,pstep:S.pstep,
+    qs:qs.map(function(q,i){return{h:q.h,a:(G.phase==='reveal'&&i===G.qi)?q.a:['']}})})}catch(e){}
+}
+function publish(){if(net&&G)net.pub('g/quiz/state',stateOut(),true,true);saveG();render();snapPost()}
 /* ---------- 진행 ---------- */
 function startQ(){
   G.qi++;if(G.qi>=qs.length){G.final=true;G.phase='reveal';G.qi=qs.length-1;publish();return}
@@ -196,7 +207,7 @@ function onTick(ts){
   var dt=ts-lastTick;lastTick=ts;
   if(G&&G.phase==='q'&&!G.paused&&dt<1000){
     G.left-=dt;
-    if(G.left<=0)nextHint();else renderTimer();
+    if(G.left<=0)nextHint();else{renderTimer();if(ts-lastPost>150){lastPost=ts;snapPost()}}
   }
   tick=requestAnimationFrame(onTick);
 }
@@ -342,6 +353,14 @@ $('#bSaveSet').onclick=function(){
 $('#teamsTx').value=S.teamsTx;$('#timeIn').value=S.timeSec;$('#p0').value=S.p0;$('#pstep').value=S.pstep;$('#qTx').value=S.qTx;
 room=(location.hash||'').replace('#','').trim();
 load();
+if(SCR){
+  bcOpen();
+  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;G=m.G;teams=m.teams;qs=m.qs;S.timeSec=m.timeSec;S.p0=m.p0;S.pstep=m.pstep;render()};
+  var hl=function(){if(!G&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
+  render();
+  setInterval(function(){if(!G){var m=$('#main');if(!m.firstChild){var d=el('div','sub','조별게임 준비 중입니다');d.style.cssText='margin:auto;text-align:center;color:var(--muted);font-size:28px';m.appendChild(d)}}},800);
+  return;
+}
 window.addEventListener('message',function(e){
   var m=e.data;if(!m||m.t!=='hub')return;
   if(m.room&&!room){room=m.room}

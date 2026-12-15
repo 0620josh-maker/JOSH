@@ -110,8 +110,9 @@ body.scr{margin:0;overflow:hidden;background:#0a0820}
 body.scr #stageWrap{position:fixed;inset:0;margin:0;border:0;border-radius:0;min-height:0}
 body.scr #rvBtns,body.scr #toast{display:none!important}
 body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag{zoom:1.5}
-#stagePH{flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+#stagePH{position:relative;flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
 #stagePH[hidden]{display:none}
+#stagePH #gameView{border-radius:20px;background:var(--bg);z-index:6}
 #stagePH h2{margin:0;font-size:22px}#stagePH p{margin:0;color:var(--muted)}
 #stagePH .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #phToast{min-height:20px;color:var(--gold)}
@@ -1273,10 +1274,25 @@ function setView(v){
 function pwClose(){
   clearInterval(pwClose.t);
   var ph=document.getElementById('stagePH');
+  var gv0=document.getElementById('gameView');if(gv0&&ph.contains(gv0)&&wrap.ownerDocument!==document){}
   if(wrap.ownerDocument!==document){try{ph.parentNode.insertBefore(document.adoptNode(wrap),ph)}catch(e){}}
+  var gv=document.getElementById('gameView');if(gv&&gv.parentNode!==wrap)wrap.appendChild(gv);
   ph.hidden=true;
   var w=PW;PW=null;try{if(w&&!w.closed)w.close()}catch(e){}
   setTimeout(resize,50);
+}
+function pwSyncGame(){
+  var d=PW&&!PW.closed?PW.document:null;if(!d)return;
+  var sg=d.getElementById('scrGame'),sf=d.getElementById('scrFrame'),sm=d.getElementById('scrMsg');if(!sg)return;
+  var qr=$('#qrOv'),tv=$('#tapView');
+  var on=S.view==='game'&&!(qr&&!qr.hidden)&&!(tv&&!tv.hidden);
+  sg.hidden=!on;if(!on)return;
+  var g0=S.game&&(window.GAMES||[]).filter(function(x){return x.id===S.game})[0];
+  if(g0&&g0.screen){
+    var u=new URL(g0.screen,location.href).href+(MOCKQ?'&mock':'')+'#'+hubRoom();
+    if(sf.getAttribute('data-u')!==u){sf.setAttribute('data-u',u);sf.src=u}
+    sf.style.display='block';sm.style.display='none';
+  }else{sf.style.display='none';sm.style.display='block';sf.removeAttribute('data-u');if(sf.src&&sf.src!=='about:blank')sf.src='about:blank'}
 }
 function pwOpen(){
   if(PW&&!PW.closed){PW.focus();return}
@@ -1286,9 +1302,13 @@ function pwOpen(){
   document.querySelectorAll('style,link[rel="stylesheet"]').forEach(function(n){w.document.head.appendChild(n.cloneNode(true))});
   var ph=document.getElementById('stagePH');
   w.document.body.appendChild(w.document.adoptNode(wrap));
-  PW=w;ph.hidden=false;
+  PW=w;ph.hidden=false;ph.appendChild(document.adoptNode(document.getElementById('gameView')||$('#gameView')));
   w.addEventListener('resize',resize);w.document.addEventListener('keydown',onKey);
   w.addEventListener('pagehide',pwClose);
+  var sg=w.document.createElement('div');sg.id='scrGame';sg.hidden=true;sg.style.cssText='position:fixed;inset:0;z-index:5;background:#0b0922;color:#f4f1ff;display:flex;align-items:center;justify-content:center;font:700 44px sans-serif';
+  var sm=w.document.createElement('div');sm.id='scrMsg';sm.textContent='🎮 조별게임';sg.appendChild(sm);
+  var sf=w.document.createElement('iframe');sf.id='scrFrame';sf.title='조별게임 화면';sf.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:none';sg.appendChild(sf);
+  w.document.body.appendChild(sg);
   var b=w.document.createElement('button');b.id='scrHint';b.type='button';b.textContent='클릭하면 전체화면';
   b.addEventListener('click',function(){try{w.document.documentElement.requestFullscreen().catch(function(){})}catch(e){}b.remove()});
   w.document.body.appendChild(b);
@@ -1296,6 +1316,7 @@ function pwOpen(){
     if(!PW||PW.closed){pwClose();return}
     var rv=$('#reveal'),on=!!rv&&!rv.hidden;
     document.getElementById('phOk').hidden=!on;document.getElementById('phAbsent').hidden=!on;
+    pwSyncGame();
   },400);
   setTimeout(resize,80);
   if(window.getScreenDetails){
