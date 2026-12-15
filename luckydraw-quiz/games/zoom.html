@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제품 줌아웃 퀴즈 · 진행</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{--bg:#0b0922;--panel:#15123a;--line:#2b2760;--ink:#f4f1ff;--muted:#a49fd0;--gold:#ffc93c;--pink:#ff3d8d;--cyan:#2ee6ff;--green:#37ffb0;--red:#ff5d6c;--display:'Black Han Sans','Noto Sans KR',sans-serif;--body:'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:grid;grid-template-columns:1fr 360px;height:100%}
+#stageWrap{position:relative;overflow:hidden;padding:20px 24px;display:flex;gap:18px;min-height:0;background:radial-gradient(1200px 600px at 30% -10%,#2a1f6b55,transparent),var(--bg)}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#sb{width:260px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:auto}
+#sb h3{margin:0 0 10px;font:400 20px var(--display);color:var(--cyan)}
+.sbrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.sbrow .rk{font:400 20px var(--display);color:var(--gold);text-align:center}.sbrow .nm{font-weight:700}.sbrow .sc{font:400 24px var(--display);color:var(--gold)}
+.sbrow .bar{grid-column:1/4;height:8px;border-radius:5px;background:#241f55;overflow:hidden}.sbrow .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .8s}
+.sbrow.lock .nm{color:var(--muted);text-decoration:line-through}
+.sbrow.hot .nm{color:var(--pink)}
+.btn{background:#211d52;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--gold)}.btn.gold{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+.btn.pink{background:var(--pink);border-color:var(--pink);font-weight:700}.btn.green{background:var(--green);color:#052b1c;border-color:var(--green);font-weight:700}.btn.red{background:var(--red);border-color:var(--red);font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+#zt{display:flex;align-items:center;gap:16px;width:min(760px,100%)}
+#zqn{font:400 26px var(--display);color:var(--pink)}
+#zpts{margin-left:auto;font:400 52px var(--display);color:#2b1c00;background:var(--gold);border-radius:18px;padding:0 22px;line-height:1.2;box-shadow:0 0 30px #ffc93c66}
+#zbox{position:relative;width:min(100%,62vh,760px)}
+#zframe{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:22px;border:3px solid var(--gold);background:#fff;box-shadow:0 0 40px #ffc93c44}
+#zimg{position:absolute;inset:0;width:100%;height:100%;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+#zban{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--pink);color:#fff;border-radius:16px;padding:10px 26px;font:400 clamp(22px,2.6vw,40px) var(--display);white-space:nowrap;box-shadow:0 6px 30px #000a;animation:pls 1.2s ease-in-out infinite}
+@keyframes pls{50%{transform:translateX(-50%) scale(1.05)}}
+#zban[hidden],#zans[hidden],#zfin[hidden]{display:none}
+#tbar{width:min(760px,100%);height:10px;border-radius:6px;background:#241f55;overflow:hidden}
+#tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+#zstage{font:400 22px var(--display);color:var(--muted);letter-spacing:4px}
+#zstage b{color:var(--gold)}
+#zans{font:400 clamp(30px,4vw,60px) var(--display);color:var(--gold);text-shadow:0 0 30px #ffc93c66}
+#zans small{display:block;font:500 clamp(16px,1.8vw,26px) var(--body);color:var(--green);margin-top:4px}
+#zfin{font:400 clamp(30px,5vw,70px) var(--display);color:var(--gold)}
+#zfin div{margin:8px 0}
+#panel{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;min-height:0}
+#panel h2{margin:0 0 8px;font:400 18px var(--display);color:var(--cyan)}
+.fld{display:flex;flex-direction:column;gap:6px}.fld label{font-weight:700;font-size:13px}
+.fld textarea,.fld input[type=number]{width:100%;background:#0d0b2c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}
+.fld textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.note{font-size:12px;color:var(--muted);margin:0}
+#judge{background:#241b4d;border:2px solid var(--pink);border-radius:14px;padding:12px}
+#judge[hidden]{display:none}
+#log div{padding:6px 8px;border-radius:8px;background:#0d0b2c;border:1px solid var(--line);margin-bottom:4px;font-size:13px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;background:#0d0b2c;border:1px solid var(--line);border-radius:10px;padding:8px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
+@media(max-width:900px){#app{grid-template-columns:1fr}#panel{border-left:0;border-top:1px solid var(--line)}#sb{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="stageWrap">
+<div id="main">
+<div id="zt"><span id="zqn"></span><span id="zpts" hidden></span></div>
+<div id="zbox"><div id="zframe"><img id="zimg" alt="확대된 제품 이미지"></div><div id="zban" hidden></div></div>
+<div id="tbar"><i></i></div>
+<div id="zstage"></div>
+<div id="zans" hidden></div>
+<div id="zfin" hidden></div>
+</div>
+<aside id="sb"><h3>조별 점수</h3><div id="sbList"></div></aside>
+</section>
+<aside id="panel">
+<div class="note" id="netSt">연결 중...</div>
+<div class="tabs"><button type="button" id="tabRun" aria-pressed="true">진행</button><button type="button" id="tabSet" aria-pressed="false">설정</button></div>
+<div id="paneRun">
+<h2>진행</h2>
+<div class="row" style="margin-bottom:8px"><button class="btn pink" id="bNext" type="button">첫 문제 시작</button></div>
+<div id="judge" hidden><div class="note" id="judgeTx" style="margin-bottom:8px;color:var(--ink);font-weight:700"></div>
+<div class="row"><button class="btn green" id="bOk" type="button">✅ 정답 인정</button><button class="btn red" id="bNo" type="button">❌ 오답</button></div></div>
+<div class="row" style="margin:8px 0"><button class="btn" id="bPause" type="button" disabled>일시정지</button><button class="btn" id="bHint" type="button" disabled>다음 힌트 ▶</button></div>
+<div class="row" style="margin-bottom:8px"><button class="btn" id="bReveal" type="button" disabled>정답 공개</button><button class="btn" id="bFinal" type="button" disabled>최종 순위</button></div>
+<p class="note" id="info"></p>
+<h2 style="margin-top:14px">이번 문제 정답 (진행자만 보임)</h2>
+<div id="ansBox" style="font:400 20px var(--display);color:var(--gold)">-</div>
+<h2 style="margin-top:14px">기록</h2>
+<div id="log"></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="bReset" type="button">게임 처음부터 다시</button></div>
+</div>
+<div id="paneSet" hidden>
+<h2>설정</h2>
+<div class="row"><div class="fld"><label for="timeIn">힌트 간격(초)</label><input id="timeIn" type="number" min="2" max="60" value="5"></div></div>
+<div class="row" style="margin-top:8px"><div class="fld"><label for="p0">첫 힌트 점수</label><input id="p0" type="number" min="1" value="10"></div><div class="fld"><label for="pstep">단계마다 감점</label><input id="pstep" type="number" min="0" value="2"></div></div>
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="relast"> 마지막 힌트에서는 이미 도전한 조도 다시 도전 가능</label>
+<div class="fld" style="margin-top:12px"><label for="ansTx">정답 이름 (1~5번 이미지 순서, 한 줄에 하나)</label><textarea id="ansTx" spellcheck="false" style="min-height:130px"></textarea>
+<p class="note">이 이름은 진행자 화면과 정답 공개 때만 쓰입니다. 이미지는 games/img 폴더의 z1~z5.jpg 입니다.</p></div>
+<div class="row" style="margin-top:8px"><button class="btn gold" id="bSaveSet" type="button">설정 저장</button></div>
+<p class="note" id="setMsg"></p>
+</div>
+</aside>
+</div>
+<script src="../net.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var SCR=/[?&]view=screen/.test(location.search);if(SCR)document.body.classList.add('scrv');
+/* 이미지마다 확대할 중심(%) */
+var ITEMS=[{img:'img/z1.jpg',fx:62,fy:58},{img:'img/z2.jpg',fx:24,fy:76},{img:'img/z3.jpg',fx:18,fy:63},{img:'img/z4.jpg',fx:30,fy:62},{img:'img/z5.jpg',fx:32,fy:40}];
+var ZL=[7,4.5,3,1.8,1];
+var DEFANS='상하치즈 프로틴 치즈 스트링\n매일 바이오 그릭요거트 플레인\n매일두유 플레인 고단백\n소화가 잘되는 우유 저지방 2% UF\n상하목장 유기농 우유';
+var S={timeSec:5,p0:10,pstep:2,relast:false,ansTx:DEFANS};
+try{var sv=JSON.parse(localStorage.getItem('zm.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
+var G=null,net=null,room='',teams={order:[],members:{},nameTeam:{}},bc=null,V=null,lastTick=0,lastPost=0,scrKey='';
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function answers(){var a=String(S.ansTx||'').split(/\n/).map(function(x){return x.trim()});return ITEMS.map(function(_,i){return a[i]||('문제 '+(i+1))})}
+function ptsFor(hi){return Math.max(0,(+S.p0||10)-(+S.pstep||0)*hi)}
+function span(){return Math.round((+S.timeSec||5)*1000)}
+function newG(){var n=teams.order.length;return{phase:'lobby',ri:-1,hi:0,left:0,paused:false,buzz:null,used:{},res:null,sc:teams.order.map(function(){return 0}),log:[],final:false}}
+function saveG(){try{if(G&&room)localStorage.setItem('zm.g.'+room,JSON.stringify(G))}catch(e){}}
+function saveSet(){try{localStorage.setItem('zm.set',JSON.stringify(S))}catch(e){}}
+function viewOut(){
+  var it=ITEMS[Math.max(0,G.ri)]||ITEMS[0],ph=G.final?'final':G.phase;
+  var v={v:1,ph:ph,ri:G.ri,rn:ITEMS.length,hi:G.hi,hn:ZL.length,pts:ptsFor(G.hi),paused:G.paused,left:Math.max(0,Math.round(G.left)),span:span(),
+    img:it.img,fx:it.fx,fy:it.fy,z:(ph==='reveal'||ph==='final'||ph==='lobby')?1:ZL[Math.min(G.hi,ZL.length-1)],
+    buzz:G.buzz?{t:G.buzz.team,tn:teams.order[G.buzz.team],name:G.buzz.name}:null,
+    teams:teams.order.map(function(n,i){return{n:n,s:G.sc[i],u:!!G.used[i]}})};
+  if(ph==='reveal')v.res=G.res?{t:G.res.team,tn:teams.order[G.res.team],name:G.res.name,pts:G.res.pts}:null,v.ans=answers()[G.ri];
+  return v;
+}
+function publish(){
+  saveG();V=viewOut();
+  if(net)net.pub('g/zoom/state',V,true,true);
+  postSnap();render();
+}
+function postSnap(){if(!bc||!V)return;try{bc.postMessage({t:'snap',v:V})}catch(e){}}
+/* ---------- 진행 ---------- */
+function startQ(){
+  G.ri++;if(G.ri>=ITEMS.length){G.final=true;G.phase='reveal';G.ri=ITEMS.length-1;publish();return}
+  G.phase='play';G.hi=0;G.left=span();G.paused=false;G.buzz=null;G.used={};G.res=null;G.final=false;publish();
+}
+function nextHint(){
+  if(G.phase!=='play')return;
+  if(G.hi<ZL.length-1){G.hi++;G.left=span();publish()}else reveal(null)
+}
+function reveal(res){G.phase='reveal';G.paused=false;G.buzz=null;G.res=res||null;
+  G.log.push({ri:G.ri,txt:(G.ri+1)+'번 '+(res?teams.order[res.team]+' '+res.name+' +'+res.pts+'점':'정답자 없음')});publish()}
+function judge(ok){
+  if(G.phase!=='judge'||!G.buzz)return;var b=G.buzz,t=b.team;
+  if(ok){var pts=ptsFor(b.hi);G.sc[t]+=pts;reveal({team:t,name:b.name,pts:pts});return}
+  G.used[t]=true;G.buzz=null;
+  var open=teams.order.some(function(n,i){return !G.used[i]||(S.relast&&G.hi===ZL.length-1)});
+  if(!open){reveal(null);return}
+  G.phase='play';publish();
+}
+function onBuzz(o){
+  if(!G||!o)return;var rep=function(x){if(net&&o.pid)net.pub('g/zoom/to/'+o.pid,x)};
+  var nm=String(o.name||'').trim().slice(0,12),t=teams.order.indexOf(teams.nameTeam[nm]);
+  if(t<0&&o.team!=null&&o.team>=0&&o.team<teams.order.length)t=+o.team;
+  if(t<0){rep({ok:false,why:'noteam'});return}
+  if(G.phase!=='play'||G.paused||o.ri!==G.ri){rep({ok:false,why:'closed'});return}
+  var again=S.relast&&G.hi===ZL.length-1;
+  if(G.used[t]&&!again){rep({ok:false,why:'used'});return}
+  if(G.buzz){rep({ok:false,why:'late'});return}
+  G.buzz={team:t,name:nm||'조원',hi:G.hi};G.phase='judge';rep({ok:true});publish();
+}
+function onTick(ts){
+  var dt=ts-lastTick;lastTick=ts;
+  if(G&&G.phase==='play'&&!G.paused&&dt<1000){
+    G.left-=dt;
+    if(G.left<=0)nextHint();
+    else{V=viewOut();var tb=$('#tbar i');if(tb)tb.style.width=Math.max(0,V.left/V.span*100)+'%';if(ts-lastPost>150){lastPost=ts;postSnap()}}
+  }
+  requestAnimationFrame(onTick);
+}
+/* ---------- 화면 (진행자·발표 공용) ---------- */
+function applyView(v){
+  if(!v)return;
+  var fin=v.ph==='final';
+  $('#zbox').hidden=fin||v.ph==='lobby';$('#tbar').hidden=fin||v.ph==='lobby';$('#zt').hidden=fin;$('#zstage').hidden=fin;
+  $('#zfin').hidden=!fin;
+  if(fin){
+    var f=$('#zfin');f.textContent='';f.appendChild(el('div','sub','🏆 최종 순위'));
+    v.teams.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){return b.t.s-a.t.s||a.i-b.i}).slice(0,3).forEach(function(x,r){f.appendChild(el('div','',['🥇 ','🥈 ','🥉 '][r]+x.t.n+' '+x.t.s+'점'))});
+    $('#zans').hidden=true;$('#zban').hidden=true;
+  }else{
+    $('#zqn').textContent=v.ph==='lobby'?'🔍 제품 줌아웃 퀴즈':'문제 '+(v.ri+1)+' / '+v.rn;
+    var pb=$('#zpts');pb.hidden=!(v.ph==='play'||v.ph==='judge');pb.textContent=v.pts+'점';
+    var im=$('#zimg');if(im.getAttribute('data-s')!==v.img){im.setAttribute('data-s',v.img);im.style.transition='none';im.src=v.img}
+    im.style.transformOrigin=v.fx+'% '+v.fy+'%';
+    if(v.ph==='lobby'){im.style.visibility='hidden'}else{im.style.visibility='visible'}
+    requestAnimationFrame(function(){im.style.transition='';im.style.transform='scale('+v.z+')'});
+    var zb=$('#zban');if(v.buzz){zb.hidden=false;zb.textContent='🔔 '+v.buzz.tn+' '+v.buzz.name+' 정답 도전!'}else zb.hidden=true;
+    var st=$('#zstage');st.textContent='';
+    if(v.ph==='lobby')st.textContent='확대된 이미지가 점점 넓어집니다 · 가장 먼저 정답 버튼을 누르세요';
+    else for(var i=0;i<v.hn;i++){var d=el('span',i===v.hi?'':'',i<=v.hi?'●':'○');if(i===v.hi)d=el('b','','●');st.appendChild(d);st.appendChild(document.createTextNode(' '))}
+    var a=$('#zans');
+    if(v.ph==='reveal'){a.hidden=false;a.textContent=v.ans;if(v.res)a.appendChild(el('small','','🎉 '+v.res.tn+' '+v.res.name+' +'+v.res.pts+'점'));else a.appendChild(el('small','','아쉽게도 정답자가 없습니다'))}else a.hidden=true;
+    var t=$('#tbar i');if(t)t.style.width=(v.ph==='play'?Math.max(0,v.left/v.span*100):(v.ph==='judge'?Math.max(0,v.left/v.span*100):0))+'%';
+  }
+  var key=JSON.stringify(v.teams)+(v.buzz?v.buzz.t:'');
+  if(applyView.k!==key){applyView.k=key;renderSb(v)}
+}
+function renderSb(v){
+  var box=$('#sbList');box.textContent='';
+  var idx=v.teams.map(function(t,i){return i}).sort(function(a,b){return v.teams[b].s-v.teams[a].s||a-b});
+  var mx=Math.max(1,v.teams.reduce(function(a,t){return Math.max(a,t.s)},0));
+  idx.forEach(function(i,r){var t=v.teams[i];
+    var d=el('div','sbrow'+(t.u&&v.ph==='play'?' lock':'')+(v.buzz&&v.buzz.t===i?' hot':''));
+    d.appendChild(el('span','rk',r+1));d.appendChild(el('span','nm',t.n));d.appendChild(el('span','sc',t.s));
+    var b=el('div','bar'),f=document.createElement('i');f.style.width=(t.s/mx*100)+'%';b.appendChild(f);d.appendChild(b);box.appendChild(d)});
+}
+function render(){
+  if(SCR||!G)return;
+  applyView(V||viewOut());
+  var ph=G.phase,last=G.ri>=ITEMS.length-1;
+  $('#bPause').disabled=ph!=='play';$('#bPause').textContent=G.paused?'재개':'일시정지';
+  $('#bHint').disabled=ph!=='play';$('#bReveal').disabled=!(ph==='play'||ph==='judge');
+  $('#bFinal').disabled=G.final||ph==='lobby';
+  $('#bNext').disabled=ph==='play'||ph==='judge'||G.final;
+  $('#bNext').textContent=ph==='lobby'?'첫 문제 시작':(last?'마지막 문제 끝 - 최종 순위':'다음 문제');
+  var jd=$('#judge');jd.hidden=!(ph==='judge'&&G.buzz);
+  if(!jd.hidden)$('#judgeTx').textContent='🎤 '+teams.order[G.buzz.team]+' '+G.buzz.name+'님이 먼저 눌렀습니다. 구두 답을 듣고 판정하세요. (인정 시 +'+ptsFor(G.buzz.hi)+'점)';
+  $('#ansBox').textContent=G.ri>=0?answers()[G.ri]:'-';
+  $('#info').textContent=teams.order.length?('조 '+teams.order.length+'개 · 문제 '+Math.max(0,G.ri+1)+' / '+ITEMS.length):'조편성을 마치면 시작할 수 있습니다.';
+  var lg=$('#log');lg.textContent='';(G.log||[]).forEach(function(l){lg.appendChild(el('div','',l.txt))});if(!lg.children.length)lg.appendChild(el('div','','아직 기록이 없습니다.'));
+}
+function setTab(t){$('#paneRun').hidden=t!=='run';$('#paneSet').hidden=t!=='set';$('#tabRun').setAttribute('aria-pressed',t==='run');$('#tabSet').setAttribute('aria-pressed',t==='set')}
+/* ---------- 시작 ---------- */
+room=(location.hash||'').replace('#','').trim();
+function bcOpen(){if(bc||!room)return;try{bc=new BroadcastChannel('lkzm-scr-'+room)}catch(e){}}
+if(SCR){
+  bcOpen();
+  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;V=m.v;applyView(V)};
+  var hl=function(){if(!V&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
+  $('#zqn').textContent='🔍 제품 줌아웃 퀴즈';$('#zimg').style.visibility='hidden';$('#tbar').hidden=true;
+}else{
+  $('#timeIn').value=S.timeSec;$('#p0').value=S.p0;$('#pstep').value=S.pstep;$('#relast').checked=!!S.relast;$('#ansTx').value=S.ansTx;
+  $('#tabRun').onclick=function(){setTab('run')};$('#tabSet').onclick=function(){setTab('set')};
+  $('#bNext').onclick=function(){if(!G)return;if(G.phase==='reveal'&&G.ri>=ITEMS.length-1){G.final=true;publish()}else startQ()};
+  $('#bPause').onclick=function(){if(G&&G.phase==='play'){G.paused=!G.paused;publish()}};
+  $('#bHint').onclick=nextHint;
+  $('#bReveal').onclick=function(){if(G&&(G.phase==='play'||G.phase==='judge'))reveal(null)};
+  $('#bFinal').onclick=function(){if(G){if(G.phase==='play'||G.phase==='judge')reveal(null);G.final=true;publish()}};
+  $('#bOk').onclick=function(){judge(true)};$('#bNo').onclick=function(){judge(false)};
+  $('#bReset').onclick=function(){if(!confirm('점수와 진행 상황을 모두 지우고 처음부터 다시 시작합니다.'))return;G=newG();publish()};
+  $('#bSaveSet').onclick=function(){S.timeSec=Math.max(2,+$('#timeIn').value||5);S.p0=+$('#p0').value||10;S.pstep=+$('#pstep').value;if(isNaN(S.pstep))S.pstep=2;S.relast=$('#relast').checked;S.ansTx=$('#ansTx').value;saveSet();$('#setMsg').textContent='저장했습니다. 힌트 간격 '+S.timeSec+'초 (진행 중인 문제는 다음 단계부터 반영됩니다).';if(G)publish()};
+  window.addEventListener('message',function(e){
+    var m=e.data;if(!m||m.t!=='hub')return;
+    if(m.room&&!room){room=m.room}
+    if(Array.isArray(m.teams)&&m.teams.length){
+      var order=[],mem={},nt={};m.teams.forEach(function(t){order.push(t.n);mem[t.n]=t.m;t.m.forEach(function(n){if(!nt[n])nt[n]=t.n})});
+      teams={order:order,members:mem,nameTeam:nt};
+      if(!G||G.sc.length!==order.length){var sg=null;try{sg=JSON.parse(localStorage.getItem('zm.g.'+room)||'null')}catch(e){}if(sg&&sg.sc&&sg.sc.length===order.length){sg.paused=true;G=sg}else G=newG()}
+      begin();publish();
+    }
+  });
+  function begin(){
+    if(!room)return;bcOpen();
+    if(!net)net=Net.open(room,function(t,o){if(t==='g/zoom/buzz')onBuzz(o)},function(s){var e=$('#netSt');e.textContent=s==='on'?'연결됨':(s==='lib'?'통신 라이브러리 오류':'연결 중...');if(s==='on'&&G)publish()});
+    if(bc)bc.onmessage=function(e){if(e.data&&e.data.t==='hello'&&G)publish()};
+  }
+  begin();
+  try{parent.postMessage({t:'game-ready',id:'zoom'},'*')}catch(e){}
+  var m0=$('#zqn');m0.textContent='조편성을 마치면 시작할 수 있습니다';$('#zimg').style.visibility='hidden';$('#tbar').hidden=true;
+  render();
+}
+requestAnimationFrame(function(ts){lastTick=ts;onTick(ts)});
+window.__zm={get G(){return G},get V(){return V}};
+})();
+</script>
+</body>
+</html>
