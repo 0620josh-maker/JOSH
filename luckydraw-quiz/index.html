@@ -53,8 +53,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #gvRun[hidden]{display:none}
 #gvRun .btn2{align-self:flex-start}
 #gvFrame{flex:1;min-height:0;width:100%;border:1px solid var(--line);border-radius:14px;background:#0b0922}
-#qrOv,#tapView{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(7,5,26,.94);text-align:center;padding:18px;overflow:auto}
-#qrOv[hidden],#tapView[hidden]{display:none}
+#qrOv{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(7,5,26,.94);text-align:center;padding:18px;overflow:auto}
+#qrOv[hidden]{display:none}
 #qrOv h2{font:400 clamp(28px,4vw,48px) var(--display);color:var(--gold);margin:0 0 6px}
 #qrOv p{margin:0 0 12px;color:var(--ink)}
 #qrBox{background:#fff;border-radius:16px;padding:14px;display:inline-block}
@@ -62,10 +62,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #qrUrl{font-size:12px;color:var(--muted);word-break:break-all;max-width:480px;margin:10px auto}
 #qrCnt{font:400 28px var(--display);color:var(--cyan);margin:6px 0}
 #qrNames{max-height:14vh;overflow:auto;color:var(--muted);font-size:14px;margin-bottom:10px;max-width:640px}
-#tapView .tv{width:min(900px,100%)}
-#tvTitle{font:400 clamp(22px,3vw,36px) var(--display);color:var(--pink)}
-#tvBig{font:400 clamp(70px,16vw,200px)/1.05 var(--display);color:var(--gold);text-shadow:0 0 40px #ffc93c66;margin:6px 0}
-#tvBars{display:grid;gap:6px;text-align:left}
 .tbar{display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center}
 .tbar .nm{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbar .b{height:18px;border-radius:9px;background:#241f55;overflow:hidden}.tbar .b i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .2s}
@@ -171,7 +167,6 @@ body:not(.aud) #audWait{display:none}
 <div id="gvRun" hidden><button type="button" class="btn2" id="gvBack">← 게임 목록</button><iframe id="gvFrame" title="조별게임"></iframe></div>
 </div>
 <div id="qrOv" hidden><div class="qc"><h2>참가자 QR</h2><p>휴대폰 카메라로 QR을 찍고 이름을 입력하세요.<br>조편성, 럭키드로우, 조별게임을 모두 휴대폰으로 볼 수 있습니다.</p><div id="qrBox"></div><div id="qrUrl"></div><div id="qrCnt">참가 0명</div><div id="qrNames"></div><button type="button" class="btn2 primary" id="qrClose">닫기</button></div></div>
-<div id="tapView" hidden><div class="tv"><div id="tvTitle"></div><div id="tvBig"></div><div id="tvBars"></div></div></div>
 <div id="reveal" hidden>
 <div class="card">
 <div id="rvPrize"></div>
@@ -190,7 +185,6 @@ body:not(.aud) #audWait{display:none}
 <button type="button" data-mode="plinko" aria-pressed="false">핀볼 구슬 배틀</button>
 <button type="button" data-mode="slot" aria-pressed="false">슬롯</button>
 </div>
-<button id="btnTap" type="button" class="ghost" style="margin-left:auto">📱 폰 탭 대결</button>
 <button id="btnDraw" type="button">추첨 시작</button>
 </div>
 <div id="teamCtl" hidden>
@@ -890,7 +884,7 @@ function updateHud(){
   renderPanel();
 }
 function startDraw(){
-  if(run||!$('#reveal').hidden||TAP.ph!=='idle')return;
+  if(run||!$('#reveal').hidden)return;
   if(isPrizeWheel()&&!S.rank){startPrizeSpin();return}
   ensureAudio();
   var p=pool();
@@ -938,7 +932,6 @@ function showReveal(){
   burst();updateHud();
 }
 function closeReveal(){
-  if(TAP.ph==='done'){TAP.ph='idle';TAP.res=null;pubHubSoon()}
   $('#reveal').hidden=true;run=null;setLocked(false);prepareIdle();updateHud();
 }
 $('#rvOk').addEventListener('click',closeReveal);
@@ -1344,8 +1337,8 @@ function pwSyncQr(){
 function pwSyncGame(){
   var d=PW&&!PW.closed?PW.document:null;if(!d)return;
   var sg=d.getElementById('scrGame'),sf=d.getElementById('scrFrame'),sm=d.getElementById('scrMsg');if(!sg)return;
-  var qr=$('#qrOv'),tv=$('#tapView');
-  var on=S.view==='game'&&!(qr&&!qr.hidden)&&!(tv&&!tv.hidden);
+  var qr=$('#qrOv');
+  var on=S.view==='game'&&!(qr&&!qr.hidden);
   sg.style.display=on?'flex':'none';if(!on)return;
   var g0=S.game&&(window.GAMES||[]).filter(function(x){return x.id===S.game})[0];
   if(g0&&g0.screen){
@@ -1450,9 +1443,8 @@ $('#btnCodeApply').addEventListener('click',function(){
 
 
 
-/* ================= 허브: 휴대폰 연결 / 폰 탭 대결 / 조별게임 ================= */
+/* ================= 허브: 휴대폰 연결 / 조별게임 ================= */
 var HUB={room:'',net:null,players:{},qrSeen:false};
-var TAP={r:0,ph:'idle',dur:10,counts:{},last:{},K:1,pr:null,elig:[],res:null,t0:0,iv:0};
 var MOCKQ=/[?&]mock\b/.test(location.search);
 function hubRoom(){
   if(!HUB.room){try{HUB.room=localStorage.getItem('hub.room')||''}catch(e){}
@@ -1475,7 +1467,6 @@ function updateJoin(){
 function hubMsg(t,o){
   if(!o)return;
   if(t==='join'&&o.pid&&o.name){var nw=!HUB.players[o.pid]||HUB.players[o.pid].name!==String(o.name).slice(0,12);HUB.players[o.pid]={name:String(o.name).slice(0,12),t:Date.now()};updateJoin();if(nw)pubHubSoon()}
-  else if(t==='tap')handleTap(o);
 }
 function teamsOut(){
   if(!T.done)return null;
@@ -1488,8 +1479,7 @@ function pubHub(){
   if(!HUB.net)return;
   var pr=S.rank?{name:'등수 시상'}:curPrize();
   var o={v:1,view:S.view,title:S.title,teams:teamsOut(),game:S.game||null,
-    draw:{prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}}),tapReady:true},
-    tap:TAP.ph==='idle'?null:{r:TAP.r,ph:TAP.ph,dur:TAP.dur,sec:3,elig:TAP.elig,res:TAP.res}};
+    draw:{prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();
 }
@@ -1502,65 +1492,6 @@ function showQr(){
 }
 $('#btnQr').addEventListener('click',showQr);
 $('#qrClose').addEventListener('click',function(){$('#qrOv').hidden=true});
-/* --- 폰 탭 대결 --- */
-function eligibleNames(){
-  var jn=joinedNames(),seen={},out=[];
-  pool().forEach(function(n){if(jn[n]&&!seen[n]){seen[n]=1;out.push(n)}});
-  return out;
-}
-function tapRender(){
-  var v=$('#tapView');if(v.hidden)return;
-  var names=Object.keys(TAP.counts).sort(function(a,b){return TAP.counts[b]-TAP.counts[a]||(TAP.last[a]-TAP.last[b])}).slice(0,10);
-  var mx=Math.max(1,names.length?TAP.counts[names[0]]:1);
-  var bars=$('#tvBars');bars.textContent='';
-  names.forEach(function(n){
-    var r=document.createElement('div');r.className='tbar';
-    var a=document.createElement('span');a.className='nm';a.textContent=n;
-    var b=document.createElement('span');b.className='b';var i=document.createElement('i');i.style.width=(TAP.counts[n]/mx*100)+'%';b.appendChild(i);
-    var c=document.createElement('span');c.className='n';c.textContent=TAP.counts[n];
-    r.appendChild(a);r.appendChild(b);r.appendChild(c);bars.appendChild(r);
-  });
-  var el=performance.now()-TAP.t0;
-  if(TAP.ph==='count')$('#tvBig').textContent=Math.max(1,Math.ceil((3000-(performance.now()-TAP.c0))/1000));
-  else if(TAP.ph==='go')$('#tvBig').textContent=Math.max(0,Math.ceil((TAP.dur*1000-el)/1000));
-  else $('#tvBig').textContent='집계 중';
-}
-function startTap(){
-  if(run||!$('#reveal').hidden||TAP.ph!=='idle')return;
-  hubOpen();
-  var elig=eligibleNames();
-  if(!elig.length){toast('폰으로 참여한 후보가 없습니다. 참가자 QR을 먼저 띄워 접속하게 해 주세요.');showQr();return}
-  var pr,K=1;
-  if(S.rank){K=Math.max(1,Math.min(Math.round(+S.rankN)||1,elig.length));pr={name:'등수 시상',count:K,done:0,rank:true}}
-  else{pr=curPrize();if(!pr){toast('모든 경품 추첨이 끝났습니다.');return}
-    if(S.multi&&!pr.none)K=Math.max(1,Math.min(pr.count-pr.done,elig.length))}
-  ensureAudio();
-  TAP.r++;TAP.ph='count';TAP.counts={};TAP.last={};TAP.K=K;TAP.pr=pr;TAP.elig=elig;TAP.res=null;TAP.c0=performance.now();
-  setLocked(true);
-  $('#tvTitle').textContent=(S.rank?'등수 시상':pr.name)+' · 폰 탭 대결 · 참가 '+elig.length+'명 · '+K+'명 당첨';
-  $('#tapView').hidden=false;tapRender();pubHub();
-  clearInterval(TAP.iv);TAP.iv=setInterval(tapRender,200);
-  setTimeout(function(){TAP.ph='go';TAP.t0=performance.now();pubHub();setTimeout(function(){TAP.ph='end';pubHub();setTimeout(tapFinish,1300)},TAP.dur*1000)},3000);
-}
-function handleTap(o){
-  if(TAP.ph!=='go'&&TAP.ph!=='end')return;
-  if(o.r!==TAP.r)return;
-  var p=HUB.players[o.pid];if(!p||TAP.elig.indexOf(p.name)<0)return;
-  var el=(performance.now()-TAP.t0)/1000,max=Math.floor((el+1.5)*16);
-  var n=Math.min(Math.max(0,Math.floor(+o.n)||0),max);
-  if(n>(TAP.counts[p.name]||0)){TAP.counts[p.name]=n;TAP.last[p.name]=performance.now()}
-}
-function tapFinish(){
-  clearInterval(TAP.iv);
-  var names=Object.keys(TAP.counts).filter(function(n){return TAP.counts[n]>0}).sort(function(a,b){return TAP.counts[b]-TAP.counts[a]||(TAP.last[a]-TAP.last[b])});
-  if(!names.length){$('#tapView').hidden=true;TAP.ph='idle';setLocked(false);toast('탭 기록이 없어 대결을 취소했습니다.');pubHub();return}
-  var w=names.slice(0,TAP.K);
-  TAP.res=w;TAP.ph='done';
-  run={scene:null,pr:TAP.pr,winner:w[0],winners:w,K:w.length,done:true,tap:true};
-  $('#tapView').hidden=true;
-  pubHub();fanfare();showReveal();
-}
-$('#btnTap').addEventListener('click',startTap);
 /* --- 조별게임 --- */
 function postTeams(){
   var f=$('#gvFrame');if(!f||!f.contentWindow||$('#gvRun').hidden)return;

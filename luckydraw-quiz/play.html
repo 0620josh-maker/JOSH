@@ -34,8 +34,6 @@ button.big{font:inherit;border:0;border-radius:12px;padding:14px;font-weight:700
 .chip{background:#1b1745;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:14px}.chip.me{background:var(--gold);color:#2b1c00;font-weight:700}
 .win{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.win.me{color:var(--gold);font-weight:700}
 .prize{font:400 26px var(--display);color:var(--gold);text-align:center;margin:0 0 4px}
-#tapBtn{width:100%;height:46vh;min-height:220px;border:0;border-radius:28px;background:radial-gradient(circle at 50% 30%,#ff6aa8,var(--pink));color:#fff;font:400 64px var(--display);touch-action:manipulation;user-select:none;-webkit-user-select:none;box-shadow:0 10px 0 #b01a5e;transition:transform .05s}
-#tapBtn:active{transform:translateY(6px);box-shadow:0 4px 0 #b01a5e}
 .cnt{font:400 120px/1 var(--display);color:var(--gold);text-align:center;margin:20px 0}
 .big-n{font:400 56px var(--display);color:var(--cyan);text-align:center}
 iframe{width:100%;border:0;height:calc(100vh - 170px);min-height:480px;background:transparent}
@@ -61,7 +59,6 @@ var SS={get:function(k){try{return sessionStorage.getItem(k)}catch(e){return nul
 var pid=SS.get('qz.pid');if(!pid){pid=Net.rid(10);SS.set('qz.pid',pid)}
 var name=SS.get('qz.name.'+room)||'',manual=SS.get('qz.team.'+room);manual=(manual==null||manual==='')?-1:+manual;
 var hub=null,netOn=false,net=null,tab=SS.get('qz.tab.'+room)||'',lastView='',joined=false;
-var tap={r:-1,n:0,pub:0,lastPub:0,dirty:false,go:0,cd:0};
 if(!room){body.appendChild(el('div','card msg','QR코드를 다시 스캔해 주세요. (방 정보가 없습니다)'));return}
 function myTeam(){
   if(!hub||!hub.teams)return -1;
@@ -75,9 +72,6 @@ net=Net.open(room,function(t,o){
     var first=!hub;hub=o;
     if(o.title)$('#ttl').textContent=o.title;
     if(first||o.view!==lastView){tab=o.view||'team';SS.set('qz.tab.'+room,tab);lastView=o.view}
-    if(o.tap&&o.tap.r!==tap.r){tap.r=o.tap.r;tap.n=0;tap.dirty=false;tap.cd=performance.now()}
-    if(o.tap&&o.tap.ph==='go'&&!tap.go)tap.go=performance.now();
-    if(!o.tap||o.tap.ph!=='go')tap.go=0;
     render();postMe();
   }
 },function(s,n,tot){netOn=(s==='on');conn();if(netOn)sendJoin()});
@@ -135,34 +129,14 @@ function renderTeam(){
   });
 }
 function renderDraw(){
-  var d=hub.draw||{},tp=hub.tap;
+  var d=hub.draw||{};
   var c=el('div','card');c.appendChild(el('div','sub','지금 추첨'));c.appendChild(el('p','prize',d.prize||'-'));body.appendChild(c);
-  if(tp&&tp.ph&&tp.ph!=='idle'){renderTap(tp)}
-  else if(d.tapReady){var r=el('div','card msg','📱 곧 폰 탭 대결이 시작됩니다');body.appendChild(r)}
-  else{var r2=el('div','card msg','큰 화면을 보세요!');body.appendChild(r2)}
+  body.appendChild(el('div','card msg','큰 화면을 보세요!'));
   var w=el('div','card');w.appendChild(el('div','sub','당첨자'));
   var ws=(d.winners||[]).slice().reverse();
   if(!ws.length)w.appendChild(el('p','sub','아직 당첨자가 없습니다.'));
   ws.forEach(function(x){var row=el('div','win'+(x.n===name?' me':''));row.appendChild(el('span','',x.n+(x.n===name?' 🎉':'')));row.appendChild(el('span','sub',x.p));w.appendChild(row)});
   body.appendChild(w);
-}
-function renderTap(tp){
-  var c=el('div','card');
-  var elig=!tp.elig||tp.elig.indexOf(name)>=0;
-  if(!elig){c.appendChild(el('div','msg','이번 대결 대상이 아닙니다'));c.appendChild(el('p','sub','이미 당첨되었거나 후보에서 제외되었습니다. 큰 화면을 응원하세요!'));body.appendChild(c);return}
-  if(tp.ph==='count'){c.appendChild(el('div','msg','준비하세요!'));var n=el('div','cnt','');n.id='cnt';c.appendChild(n);c.appendChild(el('p','sub','시작하면 버튼을 최대한 빠르게 연타하세요.'))}
-  else if(tp.ph==='go'){
-    c.appendChild(el('div','sub','남은 시간'));var tl=el('div','big-n','');tl.id='tleft';c.appendChild(tl);
-    var cn=el('div','msg','내 기록 '+tap.n+'회');cn.id='mycnt';c.appendChild(cn);
-    var b=document.createElement('button');b.id='tapBtn';b.type='button';b.textContent='TAP!';c.appendChild(b);
-    b.addEventListener('pointerdown',function(e){e.preventDefault();if(!tap.go)return;tap.n++;tap.dirty=true;var m=$('#mycnt');if(m)m.textContent='내 기록 '+tap.n+'회';try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}});
-  }else{
-    c.appendChild(el('div','msg','내 기록 '+tap.n+'회'));
-    var win=tp.res&&tp.res.indexOf(name)>=0;
-    if(tp.res){var rk=tp.res.indexOf(name);c.appendChild(el('div','msg '+(win?'ok':''),win?('🎉 '+(rk+1)+'등 당첨!'):'아쉽게 당첨되지 못했습니다.'))}
-    else c.appendChild(el('p','sub','집계 중입니다. 큰 화면을 보세요!'));
-  }
-  body.appendChild(c);
 }
 function renderGame(){
   var g=hub.game&&window.GAMES&&window.GAMES.filter(function(x){return x.id===hub.game})[0];
@@ -170,23 +144,10 @@ function renderGame(){
   curGame=g.id;
   var f=document.createElement('iframe');f.id='gf';f.title=g.name;f.src=g.play+(mock?'?mock':'')+'#'+room;f.onload=postMe;body.appendChild(f);
 }
-/* 탭 숫자 전송 + 타이머 */
-setInterval(function(){
-  var now=performance.now();
-  if(hub&&hub.tap){
-    var tp=hub.tap;
-    if(tp.ph==='count'){var cn=$('#cnt');if(cn){var left=Math.max(0,Math.ceil((tp.sec*1000-(now-tap.cd))/1000));cn.textContent=left||'GO!'}}
-    if(tp.ph==='go'&&tap.go){
-      var tl=$('#tleft');if(tl)tl.textContent=Math.max(0,Math.ceil((tp.dur*1000-(now-tap.go))/1000))+'초';
-      if(tap.dirty&&now-tap.lastPub>350&&net&&netOn){net.pub('tap',{pid:pid,r:tap.r,n:tap.n},false,false);tap.lastPub=now;tap.dirty=false}
-    }
-    if(tp.ph!=='go'&&tap.dirty&&net&&netOn){net.pub('tap',{pid:pid,r:tap.r,n:tap.n},false,true);tap.dirty=false}
-  }
-},120);
 setInterval(function(){if(name&&netOn)sendJoin();var c=$('#conn');if(c)conn()},8000);
 setInterval(function(){if(!hub&&name)render()},3000);
 render();
-window.__pl={get hub(){return hub},get tap(){return tap}};
+window.__pl={get hub(){return hub}};
 })();
 </script>
 </body>
