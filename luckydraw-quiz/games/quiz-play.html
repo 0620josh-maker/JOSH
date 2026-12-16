@@ -122,6 +122,12 @@ function render(){
     var d=el('div','sb'+(x.i===team?' me':''));d.appendChild(el('span','',(r+1)+'. '+x.t.n+(x.i===team?' (우리 조)':'')));d.appendChild(el('b','',x.t.s+'점'));sc.appendChild(d);
   });
   root.appendChild(sc);
+  if(ph==='final'&&st.wins&&st.wins.length){
+    var wc=el('div','card');wc.appendChild(el('div','nm','문제별 1등'));
+    st.wins.forEach(function(e){var d=el('div','sb');d.appendChild(el('span','','Q'+(e.qi+1)+' '+e.ans));
+      var b=el('b','',e.w.length?e.w.map(function(w){return w.n+' '+w.by}).join(', '):'없음');d.appendChild(b);wc.appendChild(d)});
+    root.appendChild(wc);
+  }
 }
 $('#mNo').onclick=function(){$('#modal').classList.remove('on')};
 setInterval(function(){var b=$('#barP');if(b&&st&&st.ph==='q')b.firstChild.style.width=(timeLeft()/st.span*100)+'%'},200);

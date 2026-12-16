@@ -53,6 +53,13 @@ header h1{margin:0;font:400 24px var(--display);color:var(--gold);margin-right:a
 #teamsRow{display:flex;flex-wrap:wrap;gap:8px}
 .tchip{padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:#1b1745;font-weight:700}
 .tchip.ans{background:var(--green);color:#052b1c;border-color:var(--green)}
+#fin{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+#finTop{display:flex;gap:6px 26px;flex-wrap:wrap;justify-content:center;align-items:center;font:400 clamp(24px,3vw,44px) var(--display);color:var(--gold);text-shadow:0 0 30px #ffc93c55}
+#finTop .sub{color:var(--cyan);text-shadow:none}
+#fin>.sub{text-align:center;color:var(--muted);font-size:18px}
+#finWins{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;overflow:auto;align-content:start;flex:1;min-height:0}
+.wcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+.wq{color:var(--muted);font-size:14px}.ww{font:700 clamp(15px,1.5vw,21px) var(--body);color:var(--gold);margin-top:4px}.ww.none{color:var(--muted);font-weight:400}
 #big{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 #big .ans{font:400 clamp(56px,9vw,120px)/1.1 var(--display);color:var(--gold);text-shadow:0 0 40px #ffc93c66}
 #big .sub{color:var(--muted);font-size:20px}
@@ -170,7 +177,7 @@ function saveSet(){try{localStorage.setItem('qz.set',JSON.stringify(S))}catch(e)
 function saveG(){try{if(G&&room)localStorage.setItem('qz.g.'+room,JSON.stringify({G:G}))}catch(e){}}
 function ptsFor(hi){return Math.max(0,(+S.p0||10)-(+S.pstep||0)*hi)}
 function newG(){
-  return{phase:'lobby',qi:-1,hi:0,left:0,paused:false,n:0,sc:teams.order.map(function(){return 0}),shown:teams.order.map(function(){return 0}),rec:{},final:false};
+  return{phase:'lobby',qi:-1,hi:0,left:0,paused:false,n:0,sc:teams.order.map(function(){return 0}),shown:teams.order.map(function(){return 0}),rec:{},wins:[],final:false};
 }
 /* ---------- 상태 게시 ---------- */
 function stateOut(){
@@ -181,6 +188,7 @@ function stateOut(){
     o.hints=q.h.slice(0,upto);o.nh=q.h.length;
   }
   if(G.phase==='reveal'&&q){o.ans=q.a[0];o.res=teams.order.map(function(n,i){var r=G.rec[i];return r?{p:r.pts,ok:r.ok,txt:r.txt,by:r.name}:null})}
+  if(G.final)o.wins=(G.wins||[]).filter(Boolean);
   return o;
 }
 /* 발표 화면(참가자용)으로 보내는 복사본. 정답은 공개 단계에서만 담습니다. */
@@ -204,6 +212,11 @@ function nextHint(){
 function reveal(){
   if(G.phase!=='q')return;
   teams.order.forEach(function(n,i){var r=G.rec[i];if(r&&r.pts)G.sc[i]+=r.pts});
+  /* 문제별 1등: 정답을 낸 조 중 가장 높은 점수(=가장 빠른 힌트), 동점이면 모두(제출 순서대로) */
+  var ws=[];teams.order.forEach(function(n,i){var r=G.rec[i];if(r&&r.ok)ws.push({n:n,by:r.name,p:r.pts,at:r.at||0})});
+  var mx=ws.reduce(function(a,w){return Math.max(a,w.p)},0);
+  ws=ws.filter(function(w){return w.p===mx}).sort(function(a,b){return a.at-b.at}).map(function(w){return{n:w.n,by:w.by,p:w.p}});
+  G.wins=G.wins||[];G.wins[G.qi]={qi:G.qi,ans:qs[G.qi].a[0],w:ws};
   G.shown=G.sc.slice();G.phase='reveal';G.paused=false;publish();
 }
 function onTick(ts){
@@ -226,7 +239,7 @@ function handle(topic,o){
     if(G.rec[p.team]){rep({t:'ans',ok:false,why:'taken',by:G.rec[p.team].name,qi:o.qi});return}
     var q=qs[G.qi],txt=String(o.txt||'').trim().slice(0,40);if(!txt)return;
     var ok=q.a.some(function(a){return norm(a)===norm(txt)});
-    G.rec[p.team]={name:p.name,txt:txt,ok:ok,pts:ok?ptsFor(G.hi):0,hi:G.hi};
+    G.rec[p.team]={name:p.name,txt:txt,ok:ok,pts:ok?ptsFor(G.hi):0,hi:G.hi,at:Date.now()};
     rep({t:'ans',ok:true,qi:G.qi});
     var all=teams.order.every(function(n,i){return G.rec[i]});
     publish();
@@ -296,10 +309,18 @@ function render(){
   $('#bNext').textContent=G.phase==='lobby'?'첫 문제 시작':(G.qi>=qs.length-1?'마지막 문제 끝 - 최종 순위':'다음 문제');
   main.textContent='';
   if(G.final){
-    var big=el('div','');big.id='big';big.appendChild(el('div','sub','최종 순위'));
+    var fin=el('div','');fin.id='fin';
+    var tp=el('div','');tp.id='finTop';tp.appendChild(el('span','sub','🏆 최종 순위'));
     var idx=teams.order.map(function(n,i){return i}).sort(function(a,b){return G.shown[b]-G.shown[a]||a-b});
-    idx.slice(0,3).forEach(function(i,r){var x=el('div','ans',['🥇 ','🥈 ','🥉 '][r]+teams.order[i]+' '+G.shown[i]+'점');if(r)x.style.fontSize='clamp(32px,5vw,64px)';big.appendChild(x)});
-    main.appendChild(big);return;
+    idx.slice(0,3).forEach(function(i,r){tp.appendChild(el('span','',['🥇 ','🥈 ','🥉 '][r]+teams.order[i]+' '+G.shown[i]+'점'))});
+    fin.appendChild(tp);fin.appendChild(el('div','sub','문제별 1등'));
+    var gr=el('div','');gr.id='finWins';
+    (G.wins||[]).forEach(function(e){if(!e)return;
+      var c=el('div','wcard');c.appendChild(el('div','wq','Q'+(e.qi+1)+' · 정답 '+e.ans));
+      if(e.w.length)e.w.forEach(function(w){c.appendChild(el('div','ww','🥇 '+w.n+' · '+w.by+' ('+w.p+'점)'))});else c.appendChild(el('div','ww none','정답을 맞힌 조가 없습니다'));
+      gr.appendChild(c)});
+    if(!gr.children.length)gr.appendChild(el('div','sub','기록된 문제가 없습니다'));
+    fin.appendChild(gr);main.appendChild(fin);return;
   }
   if(G.phase==='lobby'){
     var b=el('div','');b.id='big';
@@ -362,7 +383,7 @@ load();
 var scrKey='';
 if(SCR){
   bcOpen();
-  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;var left=m.G.left,k=JSON.stringify([m.G.phase,m.G.qi,m.G.hi,m.G.paused,m.G.rec,m.G.shown,m.G.sc,m.G.final,m.teams.order,m.qs,m.timeSec,m.p0,m.pstep]);G=m.G;teams=m.teams;qs=m.qs;S.timeSec=m.timeSec;S.p0=m.p0;S.pstep=m.pstep;if(k!==scrKey){scrKey=k;render()}else renderTimer()};
+  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;var left=m.G.left,k=JSON.stringify([m.G.phase,m.G.qi,m.G.hi,m.G.paused,m.G.rec,m.G.shown,m.G.sc,m.G.final,m.G.wins,m.teams.order,m.qs,m.timeSec,m.p0,m.pstep]);G=m.G;teams=m.teams;qs=m.qs;S.timeSec=m.timeSec;S.p0=m.p0;S.pstep=m.pstep;if(k!==scrKey){scrKey=k;render()}else renderTimer()};
   var hl=function(){if(!G&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
   render();
   setInterval(function(){if(!G){var m=$('#main');if(!m.firstChild){var d=el('div','sub','조별게임 준비 중입니다');d.style.cssText='margin:auto;text-align:center;color:var(--muted);font-size:28px';m.appendChild(d)}}},800);

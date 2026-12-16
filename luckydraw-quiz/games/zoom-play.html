@@ -91,6 +91,11 @@ function score(){
   st.teams.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){return b.t.s-a.t.s||a.i-b.i}).forEach(function(x,r){
     var d=el('div','sb'+(x.i===team?' me':''));d.appendChild(el('span','',(r+1)+'. '+x.t.n+(x.i===team?' (우리 조)':'')));d.appendChild(el('b','',x.t.s+'점'));sc.appendChild(d)});
   root.appendChild(sc);
+  if(st.ph==='final'&&st.wins&&st.wins.length){
+    var wc=el('div','card');wc.appendChild(el('div','nm','문제별 1등'));
+    st.wins.forEach(function(w){var d=el('div','sb');d.appendChild(el('span','',w.ri+1+'번'));d.appendChild(el('b','',w.t?(w.t+' '+w.by+' +'+w.p):'없음'));wc.appendChild(d)});
+    root.appendChild(wc);
+  }
 }
 render();
 })();

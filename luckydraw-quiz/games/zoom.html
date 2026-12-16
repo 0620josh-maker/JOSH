@@ -44,7 +44,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #zans{font:400 clamp(30px,4vw,60px) var(--display);color:var(--gold);text-shadow:0 0 30px #ffc93c66}
 #zans small{display:block;font:500 clamp(16px,1.8vw,26px) var(--body);color:var(--green);margin-top:4px}
 #zfin{font:400 clamp(30px,5vw,70px) var(--display);color:var(--gold)}
-#zfin div{margin:8px 0}
+#zfin{width:100%;display:flex;flex-direction:column;gap:12px;min-height:0}
+#zfTop{display:flex;gap:6px 26px;flex-wrap:wrap;justify-content:center;font:400 clamp(24px,3vw,44px) var(--display);color:var(--gold)}
+#zfTop .sub{color:var(--cyan)}.zfSub{font:500 18px var(--body);color:var(--muted)}
+#zfWins{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;overflow:auto;max-height:68vh;text-align:left}
+.zwc{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px}
+.zwc img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#fff;flex:none}
+.zwq{font:500 13px var(--body);color:var(--muted)}.zww{font:700 clamp(14px,1.4vw,19px) var(--body);color:var(--gold)}.zww.none{color:var(--muted);font-weight:400}
 #panel{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;min-height:0}
 #panel h2{margin:0 0 8px;font:400 18px var(--display);color:var(--cyan)}
 .fld{display:flex;flex-direction:column;gap:6px}.fld label{font-weight:700;font-size:13px}
@@ -137,6 +143,8 @@ function viewOut(){
     buzz:G.buzz?{t:G.buzz.team,tn:teams.order[G.buzz.team],name:G.buzz.name}:null,
     teams:teams.order.map(function(n,i){return{n:n,s:G.sc[i],u:!!G.used[i]}})};
   if(ph==='reveal')v.res=G.res?{t:G.res.team,tn:teams.order[G.res.team],name:G.res.name,pts:G.res.pts}:null,v.ans=S.showAns?answers()[G.ri]:undefined;
+  if(ph==='final')v.wins=ITEMS.map(function(it,i){var e=(G.log||[]).filter(function(l){return l.ri===i}).pop();
+    return e?{ri:i,img:it.img,t:e.t>=0?teams.order[e.t]:'',by:e.by||'',p:e.p||0}:null}).filter(Boolean);
   return v;
 }
 function publish(){
@@ -155,7 +163,7 @@ function nextHint(){
   if(G.hi<ZL.length-1){G.hi++;G.left=span();publish()}else reveal(null)
 }
 function reveal(res){G.phase='reveal';G.paused=false;G.buzz=null;G.res=res||null;
-  G.log.push({ri:G.ri,txt:(G.ri+1)+'번 '+(res?teams.order[res.team]+' '+res.name+' +'+res.pts+'점':'정답자 없음')});publish()}
+  G.log.push({ri:G.ri,txt:(G.ri+1)+'번 '+(res?teams.order[res.team]+' '+res.name+' +'+res.pts+'점':'정답자 없음'),t:res?res.team:-1,by:res?res.name:'',p:res?res.pts:0});publish()}
 function judge(ok){
   if(G.phase!=='judge'||!G.buzz)return;var b=G.buzz,t=b.team;
   if(ok){var pts=ptsFor(b.hi);G.sc[t]+=pts;reveal({team:t,name:b.name,pts:pts});return}
@@ -191,9 +199,17 @@ function applyView(v){
   $('#zbox').hidden=fin||v.ph==='lobby';$('#tbar').hidden=fin||v.ph==='lobby';$('#zt').hidden=fin;$('#zstage').hidden=fin;
   $('#zfin').hidden=!fin;
   if(fin){
-    var f=$('#zfin');f.textContent='';f.appendChild(el('div','sub','🏆 최종 순위'));
-    v.teams.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){return b.t.s-a.t.s||a.i-b.i}).slice(0,3).forEach(function(x,r){f.appendChild(el('div','',['🥇 ','🥈 ','🥉 '][r]+x.t.n+' '+x.t.s+'점'))});
-    $('#zans').hidden=true;$('#zban').hidden=true;
+    var f=$('#zfin'),fk=JSON.stringify([v.teams,v.wins]);
+    if(f.getAttribute('data-k')!==fk){f.setAttribute('data-k',fk);f.textContent='';
+      var tp=el('div','');tp.id='zfTop';tp.appendChild(el('span','sub','🏆 최종 순위'));
+      v.teams.map(function(t,i){return{t:t,i:i}}).sort(function(a,b){return b.t.s-a.t.s||a.i-b.i}).slice(0,3).forEach(function(x,r){tp.appendChild(el('span','',['🥇 ','🥈 ','🥉 '][r]+x.t.n+' '+x.t.s+'점'))});
+      f.appendChild(tp);f.appendChild(el('div','zfSub','문제별 1등'));
+      var gr=el('div','');gr.id='zfWins';
+      (v.wins||[]).forEach(function(w){var c=el('div','zwc');var im=document.createElement('img');im.src=w.img;im.alt='';c.appendChild(im);
+        var tx=el('div','zwt');tx.appendChild(el('div','zwq',(w.ri+1)+'번'));
+        tx.appendChild(w.t?el('div','zww','🥇 '+w.t+' · '+w.by+' (+'+w.p+')'):el('div','zww none','정답자 없음'));c.appendChild(tx);gr.appendChild(c)});
+      f.appendChild(gr);}
+    $('#zans').hidden=true;$('#zban').hidden=true;$('#zqn').textContent='';
   }else{
     $('#zqn').textContent=v.ph==='lobby'?'🔍 27년의 히트상품! 나야나!':'문제 '+(v.ri+1)+' / '+v.rn;
     var pb=$('#zpts');pb.hidden=!(v.ph==='play'||v.ph==='judge');pb.textContent=v.pts+'점';
