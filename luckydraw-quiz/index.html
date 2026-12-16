@@ -280,6 +280,7 @@ textarea.short{min-height:96px}
 <div class="field">
 <div class="lab">옵션</div>
 <label class="opt"><input type="checkbox" id="optDup"> 한 사람이 여러 번 당첨될 수 있음</label>
+<label class="opt"><input type="checkbox" id="optBingo"> 슬롯: 인물빙고용 (결과를 1/2 시간으로 빠르게 보여주고, 당첨 화면에는 이름만 표시)</label>
 <label class="opt"><input type="checkbox" id="optMulti"> 구슬 배틀은 경품 개수만큼 한 번에 추첨 (먼저 들어온 순서대로 당첨)</label>
 <p class="note">추첨은 브라우저의 암호학적 난수로 먼저 당첨자를 정하고, 화면 연출은 그 결과로 끝납니다. 모든 참가자의 당첨 확률이 같습니다.</p>
 </div>
@@ -740,6 +741,7 @@ var slot={max:0,dur:6.5,
     var L=64,seq=['? ? ?'],prev='';
     for(var i=1;i<L-1;i++){var nm=p[ri(p.length)],g=0;while(nm===prev&&p.length>1&&g++<5)nm=p[ri(p.length)];seq.push(nm);prev=nm}
     seq.push(p[wi]);this.seq=seq;this.lastI=-1;this.done=false;
+    this.dur=S.bingo?3.25:6.5;   // 인물빙고용: 기존의 1/2 시간
   },
   draw:function(t,ts){
     var L=this.seq.length,u=t===null?0:Math.min(t/this.dur,1),p=(L-1)*(1-Math.pow(1-u,3.2));
@@ -894,6 +896,8 @@ function startDraw(){
     if(S.mode!=='plinko'&&S.mode!=='race'){toast('등수 시상은 출근길 레이스와 핀볼 구슬 배틀에서 사용할 수 있습니다. 방식을 바꿔 주세요.');return}
     K=Math.max(1,Math.min(Math.round(+S.rankN)||1,S.mode==='race'?15:30,p.length));
     pr={name:'등수 시상',count:K,done:0,rank:true};
+  }else if(S.bingo&&S.mode==='slot'){
+    pr={name:'인물빙고',count:1,done:0,bingo:true};
   }else{
     pr=curPrize();
     if(!pr){toast('모든 경품 추첨이 끝났습니다. 경품을 추가하거나 당첨 기록을 초기화해 주세요.');return}
@@ -916,6 +920,7 @@ function onDone(){
 }
 function showReveal(){
   if(!run)return;
+  var bg_=!!(run.pr&&run.pr.bingo);$('#rvPrize').style.display=bg_?'none':'';$('#rvMsg').style.display=bg_?'none':'';   // 인물빙고용: 상 이름·축하 문구 숨김
   if(run.prizeSpin){
     var r_=S.pz[run.pzIdx];if(r_)r_.u=(r_.u||0)+1;S.pzDone=(S.pzDone||0)+1;S.pzLog=S.pzLog||[];S.pzLog.push({name:run.winner,t:Date.now()});save();
     $('#rvPrize').textContent='경품 룰렛 · '+S.pzDone+' / '+Math.max(1,Math.round(+S.pzTotal)||1)+'번째';
@@ -1039,6 +1044,7 @@ document.querySelectorAll('input[name="award"]').forEach(function(r){r.addEventL
 $('#rankN').addEventListener('input',function(e){var v=Math.round(+e.target.value);if(v>=1&&v<=30){S.rankN=v;save();updateHud()}});
 $('#rankPrizes').addEventListener('input',function(e){S.rankPrizes=e.target.value;save()});
 $('#optMulti').addEventListener('change',function(e){S.multi=e.target.checked;save()});
+$('#optBingo').addEventListener('change',function(e){S.bingo=e.target.checked;save();toast(S.bingo?'인물빙고용 켜짐: 슬롯이 절반 시간으로 돌고 이름만 보입니다.':'인물빙고용을 껐습니다.')});
 $('#optDup').addEventListener('change',function(e){S.dup=e.target.checked;save();if(!run)prepareIdle();updateHud()});
 $('#btnSample').addEventListener('click',function(){if(run)return;S.names=SAMPLE_NAMES;S.roster=parseRosterText(SAMPLE_NAMES.split(/\s+/).join('\n'));S.names=drawNames();S.prizes=SAMPLE_PRIZES;S.sample=true;S.rosterNote=false;S.sel=-1;$('#names').value=rosterText();$('#prizes').value=S.prizes;save();prepareIdle();updateHud()});
 var rst=0;
@@ -1396,7 +1402,7 @@ function setPresent(on){
 }
 $('#btnPres').addEventListener('click',function(){setPresent(true)});
 $('#presExit').addEventListener('click',function(){setPresent(false)});
-var SAVE_KEYS=['hosts','title','names','prizes','mode','dup','sound','multi','rank','rankN','rankPrizes','wheelKind','pzTotal','pz','teamN','teamSpeed','roster'];
+var SAVE_KEYS=['bingo','hosts','title','names','prizes','mode','dup','sound','multi','rank','rankN','rankPrizes','wheelKind','pzTotal','pz','teamN','teamSpeed','roster'];
 var SAVEKEY='luckydraw.saved.v1';
 function snapshot(){var d={};SAVE_KEYS.forEach(function(k){d[k]=JSON.parse(JSON.stringify(S[k]===undefined?null:S[k]))});if(d.pz)d.pz=d.pz.map(function(r){return{n:r.n,w:r.w,q:r.q}});return d}
 function fmtAt(ts){var d=new Date(ts),p=function(n){return n<10?'0'+n:n};return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes())}
@@ -1406,7 +1412,7 @@ function showSaveInfo(){
 }
 function refreshAllUI(){
   $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
-  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;
+  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingo').checked=!!S.bingo;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
   if(!S.unif){S.unif=1;S.names=drawNames();save()}
@@ -1549,7 +1555,7 @@ function start(data){
   showSaveInfo();
   if(data&&typeof data.names==='string'&&data.names!==undefined){Object.assign(S,data)}
   $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
-  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;
+  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingo').checked=!!S.bingo;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
   if(S.rosterV!==1){S.rosterV=1;if(S.sample||S.names===SAMPLE_NAMES){S.names=S.roster.filter(function(r){return r[2]!=='불참'}).map(function(r){return r[0]}).join('\n');S.sample=false;S.rosterNote=true}save()}
