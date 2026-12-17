@@ -41,6 +41,7 @@ window.addEventListener('message',function(e){
 try{parent.postMessage({t:'game-ready',id:'zoom'},'*')}catch(e){}
 if(!room){root.appendChild(el('div','card','방 정보가 없습니다.'));return}
 net=Net.open(room,function(t,o){
+  if(t==='g/zoom/state'&&o&&o.reset){st=null;sentRi=-1;msg='';render();return}
   if(t==='g/zoom/state'&&o){
     if(st&&o.ri!==st.ri){sentRi=-1;msg=''}
     st=o;render();

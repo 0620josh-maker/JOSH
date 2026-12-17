@@ -46,6 +46,7 @@ window.addEventListener('message',function(e){
 try{parent.postMessage({t:'game-ready',id:'award'},'*')}catch(e){}
 if(!room){root.appendChild(el('div','card','방 정보가 없습니다.'));return}
 net=Net.open(room,function(t,o){
+  if(t==='g/award/state'&&o&&o.reset){st=null;mine={};sel='';filter='';render();return}
   if(t==='g/award/state'&&o){
     if(st&&o.qi!==st.qi){sel='';filter=''}
     st=o;render();

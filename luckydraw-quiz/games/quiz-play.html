@@ -58,6 +58,7 @@ window.addEventListener('message',function(e){
 try{parent.postMessage({t:'game-ready',id:'quiz'},'*')}catch(e){}
 if(!room){root.appendChild(el('div','card','방 정보가 없습니다.'));return}
 net=Net.open(room,function(t,o){
+  if(t==='g/quiz/state'&&o&&o.reset){st=null;sent={};myAns={};msg='';render();return}
   if(t==='g/quiz/state'&&o){st=o;stAt=performance.now();render()}
   else if(t==='g/quiz/to/'+pid&&o&&o.t==='ans'){
     if(o.ok){myAns[o.qi]=myAns[o.qi]||{};myAns[o.qi].ok=true;msg=''}
