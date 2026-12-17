@@ -183,7 +183,7 @@ body:not(.aud) #audWait{display:none}
 <button type="button" data-mode="wheel" aria-pressed="true">룰렛</button>
 <button type="button" data-mode="race" aria-pressed="false">출근길 레이스</button>
 <button type="button" data-mode="plinko" aria-pressed="false">핀볼 구슬 배틀</button>
-<button type="button" data-mode="slot" aria-pressed="false">슬롯</button>
+<button type="button" data-mode="slot" aria-pressed="false">피플빙고</button>
 </div>
 <button id="btnDraw" type="button">추첨 시작</button>
 </div>
@@ -280,7 +280,7 @@ textarea.short{min-height:96px}
 <div class="field">
 <div class="lab">옵션</div>
 <label class="opt"><input type="checkbox" id="optDup"> 한 사람이 여러 번 당첨될 수 있음</label>
-<label class="opt"><input type="checkbox" id="optBingo"> 슬롯: 인물빙고용 (결과를 1/3 시간으로 빠르게 보여주고, 당첨 화면에는 이름만 표시)</label>
+<label class="opt"><input type="checkbox" id="optBingoAuto"> 피플빙고: 이름을 자동으로 이어서 뽑기 (간격 <input type="number" id="bingoGap" min="2" max="15" step="1" value="4" style="width:54px;display:inline-block;padding:4px 6px"> 초)</label>
 <label class="opt"><input type="checkbox" id="optMulti"> 구슬 배틀은 경품 개수만큼 한 번에 추첨 (먼저 들어온 순서대로 당첨)</label>
 <p class="note">추첨은 브라우저의 암호학적 난수로 먼저 당첨자를 정하고, 화면 연출은 그 결과로 끝납니다. 모든 참가자의 당첨 확률이 같습니다.</p>
 </div>
@@ -736,14 +736,15 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
   }
 };
 
-var slot={max:0,dur:6.5,
+var slot={max:0,dur:1.3,
   setup:function(p,wi){
-    var L=64,seq=['? ? ?'],prev='';
+    var L=20,seq=['? ? ?'],prev='';
     for(var i=1;i<L-1;i++){var nm=p[ri(p.length)],g=0;while(nm===prev&&p.length>1&&g++<5)nm=p[ri(p.length)];seq.push(nm);prev=nm}
     seq.push(p[wi]);this.seq=seq;this.lastI=-1;this.done=false;
-    this.dur=S.bingo?2.17:6.5;   // 인물빙고용: 기존의 1/3 시간
+    this.dur=1.3;   // 피플빙고: 이름이 바로바로 나오도록 빠르게
   },
   draw:function(t,ts){
+    if(t===null){this.explain();return}
     var L=this.seq.length,u=t===null?0:Math.min(t/this.dur,1),p=(L-1)*(1-Math.pow(1-u,3.2));
     var rh=Math.min(H*.2,118),cy=H*.54,pw=Math.min(W*.82,780),px0=(W-pw)/2;
     c.fillStyle='#100d36';c.strokeStyle='#2ee6ff';c.lineWidth=3;
@@ -764,6 +765,25 @@ var slot={max:0,dur:6.5,
     var ci=Math.round(p);if(t!==null&&ci!==this.lastI&&this.lastI!==-1)tick();this.lastI=ci;
     if(t!==null&&u>=1)this.done=true;
   }
+};
+slot.explain=function(){
+  var m=Math.min(W,H),pw=Math.min(W*.88,1180),ph=Math.min(H*.76,m*.95),px0=(W-pw)/2,py0=H*.15;
+  c.fillStyle='rgba(16,13,54,.92)';c.strokeStyle='#2ee6ff';c.lineWidth=3;
+  c.beginPath();c.roundRect?c.roundRect(px0,py0,pw,ph,26):c.rect(px0,py0,pw,ph);c.fill();c.shadowColor='#2ee6ff';c.shadowBlur=22;c.stroke();c.shadowBlur=0;
+  c.textAlign='center';c.textBaseline='middle';
+  var ts=Math.min(ph*.13,pw*.075);fit(c,'👥 피플 빙고 · 사람을 찾아라!',pw*.9,ts,'800');c.fillStyle='#ffe27a';c.fillText('👥 피플 빙고 · 사람을 찾아라!',W/2,py0+ph*.12);
+  var rows=[['①','빙고판 칸마다 적힌 특징에 맞는 사람을 찾아요','예) 안경 쓴 사람 · 막내 · 고양이 집사 · 이번 주 야근한 사람'],
+            ['②','해당하는 사람에게 이름을 받아 칸에 적어요','한 사람은 한 칸에만! 다른 조·다른 팀 사람과 최대한 많이 이야기해 보세요'],
+            ['③','큰 화면에 이름이 나오면 내 빙고판에서 체크!','이름이 불릴 때마다 빠르게 이어집니다'],
+            ['④','가로·세로·대각선 한 줄이 완성되면 "빙고!"를 외쳐요','먼저 외친 사람이 승자!']];
+  var y=py0+ph*.28,gap=ph*.16,fs=Math.min(ph*.065,pw*.036);
+  rows.forEach(function(r,i){
+    var cy=y+i*gap;
+    c.textAlign='left';c.fillStyle='#ff3d8d';c.font='800 '+fs*1.1+'px '+FONT;c.fillText(r[0],px0+pw*.06,cy);
+    fit(c,r[1],pw*.78,fs,'700');c.fillStyle='#ffffff';c.fillText(r[1],px0+pw*.12,cy);
+    fit(c,r[2],pw*.78,fs*.66,'500');c.fillStyle='#b9b4ee';c.fillText(r[2],px0+pw*.12,cy+fs*.95);
+  });
+  c.textAlign='center';fit(c,'시작 버튼 또는 스페이스바를 누르면 이름이 바로바로 나옵니다',pw*.9,fs*.8,'700');c.fillStyle='#2ee6ff';c.fillText('시작 버튼 또는 스페이스바를 누르면 이름이 바로바로 나옵니다',W/2,py0+ph*.95);
 };
 var SC={wheel:wheel,race:race,plinko:marble,slot:slot};
 
@@ -878,6 +898,8 @@ function setLocked(l){
 }
 function updateHud(){
   var pr=curPrize(),p=pool(),total=parseNames().length;
+  var bg=S.mode==='slot';$('#prizeTag .lbl').textContent=bg?'피플 빙고':'지금 추첨';$('#btnDraw').textContent=bg?'빙고 시작':'추첨 시작';
+  if(bg){$('#prizeName').textContent='이름 호명';$('#prizeProg').textContent='호명 '+S.winners.filter(function(w){return w.prize==='피플빙고'}).length+'명';$('#poolTag').textContent='아직 안 나온 사람 '+p.length+'명 / 전체 '+total+'명';renderPanel();return}
   if(isPrizeWheel()&&!S.rank){var TT=Math.max(1,Math.round(+S.pzTotal)||1),dn=S.pzDone||0;$('#prizeName').textContent='경품 룰렛';$('#prizeProg').textContent=dn>=TT?'모두 완료':(dn+1)+' / '+TT+'번째';$('#poolTag').textContent='남은 횟수 '+Math.max(0,TT-dn)+'회 · 경품 '+pzAvail().length+'종';renderPanel();return}
   if(S.rank){$('#prizeName').textContent='등수 시상';$('#prizeProg').textContent='1등 ~ '+(Math.round(+S.rankN)||1)+'등'}
   else if(!pr){$('#prizeName').textContent='추첨 종료';$('#prizeProg').textContent='모든 경품 완료'}
@@ -890,14 +912,14 @@ function startDraw(){
   if(isPrizeWheel()&&!S.rank){startPrizeSpin();return}
   ensureAudio();
   var p=pool();
-  if(!p.length){toast('남은 참가자가 없습니다. 참가자를 추가해 주세요.');return}
+  if(!p.length){toast(S.mode==='slot'?'모든 이름을 불렀습니다. 호명 기록을 초기화하거나 참가자를 추가해 주세요.':'남은 참가자가 없습니다. 참가자를 추가해 주세요.');return}
   var pr,K=1;
-  if(S.rank){
+  if(S.mode==='slot'){
+    pr={name:'피플빙고',count:1,done:0,bingo:true};
+  }else if(S.rank){
     if(S.mode!=='plinko'&&S.mode!=='race'){toast('등수 시상은 출근길 레이스와 핀볼 구슬 배틀에서 사용할 수 있습니다. 방식을 바꿔 주세요.');return}
     K=Math.max(1,Math.min(Math.round(+S.rankN)||1,S.mode==='race'?15:30,p.length));
     pr={name:'등수 시상',count:K,done:0,rank:true};
-  }else if(S.bingo&&S.mode==='slot'){
-    pr={name:'인물빙고',count:1,done:0,bingo:true};
   }else{
     pr=curPrize();
     if(!pr){toast('모든 경품 추첨이 끝났습니다. 경품을 추가하거나 당첨 기록을 초기화해 주세요.');return}
@@ -915,7 +937,7 @@ function onDone(){
   if(run.scene===marble&&marble.order.length){run.winners=marble.order.map(function(m){return m.name})}
   else if(run.scene===race&&race.order&&race.order.length){run.winners=race.order.slice()}
   fanfare();
-  var delay=run.scene===marble?1100:900;
+  var delay=(run.pr&&run.pr.bingo)?250:(run.scene===marble?1100:900);
   setTimeout(showReveal,delay);
 }
 function showReveal(){
@@ -935,8 +957,12 @@ function showReveal(){
   $('#rvAbsent').hidden=wl_.length>1;
   $('#reveal').hidden=false;$('#rvOk').focus({preventScroll:true});
   burst();updateHud();
+  if(bg_){$('#rvOk').textContent='다음 이름';if(S.bingoAuto){var gp=Math.max(2,Math.min(15,Math.round(+S.bingoGap)||4));bingoT=setTimeout(function(){bingoT=0;if(!run||$('#reveal').hidden)return;closeReveal();startDraw()},gp*1000)}}
+  else $('#rvOk').textContent='확인';
 }
+var bingoT=0;
 function closeReveal(){
+  clearTimeout(bingoT);bingoT=0;
   $('#reveal').hidden=true;run=null;setLocked(false);prepareIdle();updateHud();
 }
 $('#rvOk').addEventListener('click',closeReveal);
@@ -1010,9 +1036,9 @@ function renderPanel(){
     S.pzLog.forEach(function(l,k){var sp=document.createElement('span');sp.className='chip';sp.textContent=(k+1)+'번째 '+l.name;c2.appendChild(sp);txt.push('경품룰렛\t'+(k+1)+'번째\t'+l.name)});
     g2.appendChild(c2);wl.appendChild(g2);
   }
-  if(!any){var e=document.createElement('p');e.className='empty';e.textContent='아직 당첨자가 없습니다.';wl.appendChild(e)}
+  if(!any){var e=document.createElement('p');e.className='empty';e.textContent=S.mode==='slot'?'아직 호명된 사람이 없습니다.':'아직 당첨자가 없습니다.';wl.appendChild(e)}
   $('#resultText').value=txt.join('\n');
-  $('#tabWin').textContent='당첨자 ('+(S.winners.length+((S.pzLog&&S.pzLog.length)||0))+')';
+  $('#tabWin').textContent=(S.mode==='slot'?'호명된 사람 (':'당첨자 (')+(S.winners.length+((S.pzLog&&S.pzLog.length)||0))+')';
   $('#sampleNote').hidden=false;$('#sampleNote').textContent='이 명단이 럭키드로우·조편성·휴대폰 참가에 똑같이 적용됩니다. 재직 '+rawNames().length+'명이 참가 대상이고, 휴직·불참은 제외됩니다.';
 }
 function tab(which){
@@ -1044,7 +1070,8 @@ document.querySelectorAll('input[name="award"]').forEach(function(r){r.addEventL
 $('#rankN').addEventListener('input',function(e){var v=Math.round(+e.target.value);if(v>=1&&v<=30){S.rankN=v;save();updateHud()}});
 $('#rankPrizes').addEventListener('input',function(e){S.rankPrizes=e.target.value;save()});
 $('#optMulti').addEventListener('change',function(e){S.multi=e.target.checked;save()});
-$('#optBingo').addEventListener('change',function(e){S.bingo=e.target.checked;save();toast(S.bingo?'인물빙고용 켜짐: 슬롯이 1/3 시간으로 돌고 이름만 보입니다.':'인물빙고용을 껐습니다.')});
+$('#optBingoAuto').addEventListener('change',function(e){S.bingoAuto=e.target.checked;save();if(!S.bingoAuto){clearTimeout(bingoT);bingoT=0}toast(S.bingoAuto?'자동 이어서 뽑기 켜짐':'자동 이어서 뽑기 꺼짐')});
+$('#bingoGap').addEventListener('input',function(e){var v=Math.round(+e.target.value);if(v>=2&&v<=15){S.bingoGap=v;save()}});
 $('#optDup').addEventListener('change',function(e){S.dup=e.target.checked;save();if(!run)prepareIdle();updateHud()});
 $('#btnSample').addEventListener('click',function(){if(run)return;S.names=SAMPLE_NAMES;S.roster=parseRosterText(SAMPLE_NAMES.split(/\s+/).join('\n'));S.names=drawNames();S.prizes=SAMPLE_PRIZES;S.sample=true;S.rosterNote=false;S.sel=-1;$('#names').value=rosterText();$('#prizes').value=S.prizes;save();prepareIdle();updateHud()});
 var rst=0;
@@ -1062,7 +1089,7 @@ document.querySelectorAll('#modes button').forEach(function(b){
   b.addEventListener('click',function(){
     if(run)return;S.mode=b.dataset.mode;save();
     document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
-    prepareIdle();
+    prepareIdle();updateHud();
   });
 });
 $('#btnDraw').addEventListener('click',startDraw);
@@ -1262,9 +1289,10 @@ function renderTeam(){
   var b=document.createElement('span');b.className='lbl';b.textContent='조편성';var sp=document.createElement('strong');sp.textContent='재직 '+P.length+'명';var pg=document.createElement('span');pg.id='teamProg';pg.textContent=Math.max(2,Math.min(Math.round(+S.teamN)||8,P.length))+'개 조 · 같은 부서 분산';
   $('#teamTag').appendChild(b);$('#teamTag').appendChild(sp);$('#teamTag').appendChild(pg);
 }
-function setView(v){
+var HID=Math.random().toString(36).slice(2,8),viewTs=0;
+function setView(v,init){
   if(run||(T.run&&!T.done&&!T.paused)){toast('진행 중에는 화면을 바꿀 수 없습니다.');return}
-  S.view=v;save();var team=v==='team',game=v==='game';
+  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game';
   document.querySelectorAll('#views button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v)});
   $('#drawCtl').hidden=team||game;$('#teamCtl').hidden=!team;
   $('#prizeTag').hidden=team||game;$('#poolTag').hidden=team||game;$('#teamTag').hidden=!team;
@@ -1402,7 +1430,7 @@ function setPresent(on){
 }
 $('#btnPres').addEventListener('click',function(){setPresent(true)});
 $('#presExit').addEventListener('click',function(){setPresent(false)});
-var SAVE_KEYS=['bingo','hosts','title','names','prizes','mode','dup','sound','multi','rank','rankN','rankPrizes','wheelKind','pzTotal','pz','teamN','teamSpeed','roster'];
+var SAVE_KEYS=['bingo','bingoAuto','bingoGap','hosts','title','names','prizes','mode','dup','sound','multi','rank','rankN','rankPrizes','wheelKind','pzTotal','pz','teamN','teamSpeed','roster'];
 var SAVEKEY='luckydraw.saved.v1';
 function snapshot(){var d={};SAVE_KEYS.forEach(function(k){d[k]=JSON.parse(JSON.stringify(S[k]===undefined?null:S[k]))});if(d.pz)d.pz=d.pz.map(function(r){return{n:r.n,w:r.w,q:r.q}});return d}
 function fmtAt(ts){var d=new Date(ts),p=function(n){return n<10?'0'+n:n};return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes())}
@@ -1412,7 +1440,7 @@ function showSaveInfo(){
 }
 function refreshAllUI(){
   $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
-  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingo').checked=!!S.bingo;
+  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingoAuto').checked=!!S.bingoAuto;$('#bingoGap').value=S.bingoGap||4;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
   if(!S.unif){S.unif=1;S.names=drawNames();save()}
@@ -1472,6 +1500,7 @@ function updateJoin(){
 }
 function hubMsg(t,o){
   if(!o)return;
+  if(t==='hub'&&o.hid&&o.hid!==HID&&!HUB.dupWarned){HUB.dupWarned=true;toast('같은 방에 다른 라이브허브 창이 열려 있습니다. 한 창만 남기고 닫아 주세요.')}
   if(t==='join'&&o.pid&&o.name){var nw=!HUB.players[o.pid]||HUB.players[o.pid].name!==String(o.name).slice(0,12);HUB.players[o.pid]={name:String(o.name).slice(0,12),t:Date.now()};updateJoin();if(nw)pubHubSoon()}
 }
 function teamsOut(){
@@ -1483,9 +1512,9 @@ var pubT=0;
 function pubHubSoon(){if(!HUB.net)return;clearTimeout(pubT);pubT=setTimeout(pubHub,150)}
 function pubHub(){
   if(!HUB.net)return;
-  var pr=S.rank?{name:'등수 시상'}:curPrize();
-  var o={v:1,view:S.view,title:S.title,teams:teamsOut(),game:S.game||null,
-    draw:{prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
+  var bg=S.mode==='slot',pr=bg?{name:'피플 빙고'}:(S.rank?{name:'등수 시상'}:curPrize());
+  var o={v:1,view:S.view,vts:viewTs,hid:HID,title:S.title,teams:teamsOut(),game:S.game||null,
+    draw:{bingo:bg||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();
 }
@@ -1555,12 +1584,12 @@ function start(data){
   showSaveInfo();
   if(data&&typeof data.names==='string'&&data.names!==undefined){Object.assign(S,data)}
   $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
-  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingo').checked=!!S.bingo;
+  $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingoAuto').checked=!!S.bingoAuto;$('#bingoGap').value=S.bingoGap||4;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
   if(S.rosterV!==1){S.rosterV=1;if(S.sample||S.names===SAMPLE_NAMES){S.names=S.roster.filter(function(r){return r[2]!=='불참'}).map(function(r){return r[0]}).join('\n');S.sample=false;S.rosterNote=true}save()}
   $('#rankN').value=S.rankN;$('#rankPrizes').value=S.rankPrizes||'';$('#names').value=rosterText();$('#teamN').value=S.teamN;$('#teamSpeed').value=S.teamSpeed;
-  $('#pzTotal').value=S.pzTotal;syncWk();syncAward();resize();prepareIdle();updateHud();renderTeam();updateTeamUI();setView(S.view==='team'?'team':'draw');requestAnimationFrame(frame);
+  $('#pzTotal').value=S.pzTotal;syncWk();syncAward();resize();prepareIdle();updateHud();renderTeam();updateTeamUI();setView(S.view==='team'?'team':'draw',true);requestAnimationFrame(frame);
 }
 try{if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){window.claude.hot.snapshot(function(){return JSON.parse(JSON.stringify(S))})}}catch(e){}
 if(window.claude&&window.claude.hot&&window.claude.hot.ready){window.claude.hot.ready(start)}

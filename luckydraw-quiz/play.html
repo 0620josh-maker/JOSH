@@ -71,7 +71,12 @@ net=Net.open(room,function(t,o){
   if(t==='hub'&&o){
     var first=!hub;hub=o;
     if(o.title)$('#ttl').textContent=o.title;
-    if(first||o.view!==lastView){tab=o.view||'team';SS.set('qz.tab.'+room,tab);lastView=o.view}
+    /* 진행자가 '직접 화면을 바꾼 시점(vts)'이 새로울 때만 따라간다. 재접속·상태 재방송·다른 창의 방송으로는 화면이 바뀌지 않는다 */
+    var vts=+o.vts||0,sv=+(SS.get('qz.vts.'+room)||0);
+    if(o.vts===undefined){if(first||o.view!==lastView){tab=o.view||'team';SS.set('qz.tab.'+room,tab)}}
+    else if(!tab||vts>sv){tab=o.view||'team';SS.set('qz.tab.'+room,tab)}
+    if(vts>sv)SS.set('qz.vts.'+room,String(vts));
+    lastView=o.view;
     render();postMe();
   }
 },function(s,n,tot){netOn=(s==='on');conn();if(netOn)sendJoin()});
@@ -130,6 +135,14 @@ function renderTeam(){
 }
 function renderDraw(){
   var d=hub.draw||{};
+  if(d.bingo){
+    var bc=el('div','card');bc.style.textAlign='center';bc.appendChild(el('div','sub','👥 피플 빙고'));bc.appendChild(el('p','prize','이름이 불리면 내 빙고판에 체크!'));bc.appendChild(el('p','sub','큰 화면을 보세요. 가로·세로·대각선 한 줄이 완성되면 "빙고!"를 외치세요.'));body.appendChild(bc);
+    var bw=el('div','card');bw.appendChild(el('div','sub','지금까지 호명된 사람'));
+    var bl=(d.winners||[]).slice().reverse();
+    if(!bl.length)bw.appendChild(el('p','sub','아직 호명된 사람이 없습니다.'));
+    else{var bm=el('div','m');bl.forEach(function(x,i){bm.appendChild(el('span','chip'+(x.n===name?' me':''),x.n))});bw.appendChild(bm)}
+    body.appendChild(bw);return;
+  }
   var c=el('div','card');c.appendChild(el('div','sub','지금 추첨'));c.appendChild(el('p','prize',d.prize||'-'));body.appendChild(c);
   body.appendChild(el('div','card msg','큰 화면을 보세요!'));
   var w=el('div','card');w.appendChild(el('div','sub','당첨자'));
