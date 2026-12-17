@@ -248,7 +248,7 @@ textarea.short{min-height:96px}
 </div>
 <div class="field">
 <label for="names">참가자 <span class="sub" id="nameCount"></span></label>
-<textarea id="names" spellcheck="false" placeholder="한 줄에 한 명: 이름, 조직, 상태(재직/휴직/불참)&#10;예) 김민준, 우유PM, 재직&#10;이름만 써도 됩니다"></textarea>
+<textarea id="names" spellcheck="false" placeholder="한 줄에 한 명: 이름, 조직, 상태(재직/휴직/불참/사회/진행)&#10;예) 김민준, 우유PM, 재직&#10;이름만 써도 됩니다"></textarea>
 <p class="note" id="sampleNote">처음 열었을 때 들어 있는 예시 이름입니다. 지우고 실제 참가자를 붙여 넣으세요.</p>
 <div class="row" style="margin-top:8px"><button type="button" class="btn2" id="btnSample">예시 다시 넣기</button></div>
 </div>
@@ -360,16 +360,16 @@ function parseRosterText(t){
     if(!n||seen[n])return;seen[n]=1;
     var o=old[n],st='재직',d='';
     if(p.length>=3){d=p[1];st=p[2]}
-    else if(p.length===2){if(/^(재직|휴직|불참)$/.test(p[1])){st=p[1];d=o?o[1]:''}else{d=p[1];st=o?o[2]:'재직'}}
+    else if(p.length===2){if(/^(재직|휴직|불참|사회|진행)$/.test(p[1])){st=p[1];d=o?o[1]:''}else{d=p[1];st=o?o[2]:'재직'}}
     else if(o){d=o[1];st=o[2]}
-    if(st!=='휴직'&&st!=='불참')st='재직';
+    if(st!=='휴직'&&st!=='불참'&&st!=='사회'&&st!=='진행')st='재직';
     if(!d)d='미지정'+(out.length+1);
     out.push([n,d,st]);
   });
   return out;
 }
 function rosterText(){return (S.roster||[]).map(function(r){return r.join(', ')}).join('\n')}
-function drawNames(){return (S.roster||[]).filter(function(r){return r[2]==='재직'}).map(function(r){return r[0]}).join('\n')}
+function drawNames(){return (S.roster||[]).filter(function(r){return r[2]==='재직'||r[2]==='사회'||r[2]==='진행'}).map(function(r){return r[0]}).join('\n')}
 function commitNames(){
   S.roster=parseRosterText($('#names').value);S.names=drawNames();S.sample=false;S.rosterNote=false;S.rosterV=1;S.unif=1;S.sel=-1;save();
   if(!run)prepareIdle();updateHud();
@@ -1062,7 +1062,7 @@ function renderPanel(){
   if(!any){var e=document.createElement('p');e.className='empty';e.textContent=S.mode==='slot'?'아직 호명된 사람이 없습니다.':'아직 당첨자가 없습니다.';wl.appendChild(e)}
   $('#resultText').value=txt.join('\n');
   $('#tabWin').textContent=(S.mode==='slot'?'호명된 사람 (':'당첨자 (')+(S.winners.length+((S.pzLog&&S.pzLog.length)||0))+')';
-  $('#sampleNote').hidden=false;$('#sampleNote').textContent='이 명단이 럭키드로우·조편성·휴대폰 참가에 똑같이 적용됩니다. 재직 '+rawNames().length+'명이 참가 대상이고, 휴직·불참은 제외됩니다.';
+  $('#sampleNote').hidden=false;$('#sampleNote').textContent='이 명단이 럭키드로우·조편성·휴대폰 참가에 똑같이 적용됩니다. 럭키드로우 대상 '+rawNames().length+'명(사회·진행 포함), 조편성 대상 '+teamPeople().length+'명입니다. 사회·진행은 조편성에서 빠지고, 휴직·불참은 모두 제외됩니다.';
 }
 function tab(which){
   $('#paneSet').hidden=which!=='set';$('#paneWin').hidden=which!=='win';$('#paneTeam').hidden=which!=='team';$('#paneGame').hidden=which!=='game';$('#tabGame').setAttribute('aria-selected',which==='game');
@@ -1535,8 +1535,9 @@ var pubT=0;
 function pubHubSoon(){if(!HUB.net)return;clearTimeout(pubT);pubT=setTimeout(pubHub,150)}
 function pubHub(){
   if(!HUB.net)return;
+  var roles={};(S.roster||[]).forEach(function(r){if(r[2]==='사회'||r[2]==='진행')roles[r[0]]=r[2]});
   var bg=S.mode==='slot',pr=bg?{name:'피플 빙고'}:(S.rank?{name:'등수 시상'}:curPrize());
-  var o={v:1,view:S.view,vts:viewTs,hid:HID,title:S.title,teams:teamsOut(),game:S.game||null,
+  var o={v:1,view:S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
     draw:{bingo:bg||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();

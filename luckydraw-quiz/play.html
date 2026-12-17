@@ -118,6 +118,8 @@ function render(){
   if(t==='team')renderTeam();else if(t==='draw')renderDraw();else renderGame();
 }
 function renderTeam(){
+  var role=hub.roles&&hub.roles[name];
+  if(role&&myTeam()<0){var rc=el('div','card');rc.style.textAlign='center';rc.appendChild(el('div','sub','오늘의 역할'));rc.appendChild(el('div','big-n',role));rc.appendChild(el('p','sub','조편성 대상이 아니에요. 럭키드로우에는 참여합니다!'));body.appendChild(rc);if(hub.teams)hub.teams.forEach(function(t){var d=el('div','team');d.appendChild(el('h3','',t.n));var mm=el('div','m');t.m.forEach(function(n){mm.appendChild(el('span','chip',n))});d.appendChild(mm);body.appendChild(d)});return}
   if(!hub.teams){var c=el('div','card');c.appendChild(el('div','msg','곧 조편성이 시작됩니다'));c.appendChild(el('p','sub','큰 화면을 보세요. 편성이 끝나면 내 조가 여기에 표시됩니다.'));c.style.textAlign='center';body.appendChild(c);return}
   var ti=myTeam();
   if(ti<0){
