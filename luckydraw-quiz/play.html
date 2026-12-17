@@ -99,6 +99,8 @@ function render(){
     document.querySelectorAll('#nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t==='game')});
     postMe();return;
   }
+  /* 이름 입력 중에는 화면을 다시 그리지 않는다: 진행자 상태가 올 때마다 입력칸이 새로 만들어져 키패드가 닫히고 입력이 지워지던 문제 */
+  if(!name&&document.getElementById('nameIn')){$('#nav').hidden=true;return}
   curGame='';
   body.textContent='';
   if(!name){

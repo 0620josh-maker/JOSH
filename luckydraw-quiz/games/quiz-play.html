@@ -70,7 +70,12 @@ function timeLeft(){
   if(!st||st.ph!=='q')return 0;
   return st.paused?st.left:Math.max(0,st.left-(performance.now()-stAt));
 }
+var rKey='';
 function render(){
+  /* 답 입력 중에는 같은 문제·같은 단계의 상태 갱신으로 입력칸을 다시 만들지 않는다(키패드 유지) */
+  var af=document.activeElement;
+  if(af&&af.id==='ansIn'&&st&&st.ph==='q'&&rKey===st.qi+'|'+st.ph)return;
+  rKey=st?st.qi+'|'+st.ph:'';
   root.textContent='';
   if(!st){root.appendChild(el('div','card msg','진행자가 인물퀴즈를 시작하기를 기다리는 중입니다.'));return}
   if(team<0){root.appendChild(el('div','card msg',role?('오늘의 '+role+' · 문제를 함께 보며 진행해요.\n답은 각 조가 제출합니다.'):'조가 배정되면 참여할 수 있습니다.'));}
