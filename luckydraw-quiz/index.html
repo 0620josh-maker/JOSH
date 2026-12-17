@@ -154,7 +154,7 @@ body:not(.aud) #audWait{display:none}
 </style>
 <header id="top">
 <input id="title" aria-label="행사 제목" value="2026 송년회 럭키드로우" maxlength="40">
-<div id="views" role="group" aria-label="화면"><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">조별게임</button></div>
+<div id="views" role="group" aria-label="화면"><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button></div>
 <button class="ghost primary" id="btnQr" type="button">📱 참가자 QR <span id="joinN"></span></button>
 <button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
 <button class="ghost" id="btnPres" type="button">발표 모드 (전체화면)</button>
@@ -170,10 +170,10 @@ body:not(.aud) #audWait{display:none}
 <div id="bingoList" hidden><h4>호명된 사람 <span id="blN"></span></h4><div class="bc" id="blChips"></div></div>
 <div id="teamTag" hidden></div>
 <div id="gameView" hidden>
-<div id="gvList"><h2>조별게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
-<div id="gvRun" hidden><button type="button" class="btn2" id="gvBack">← 게임 목록</button><iframe id="gvFrame" title="조별게임"></iframe></div>
+<div id="gvList"><h2>CMO게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
+<div id="gvRun" hidden><button type="button" class="btn2" id="gvBack">← 게임 목록</button><iframe id="gvFrame" title="CMO게임"></iframe></div>
 </div>
-<div id="qrOv" hidden><div class="qc"><h2>참가자 QR</h2><p>휴대폰 카메라로 QR을 찍고 이름을 입력하세요.<br>조편성, 럭키드로우, 조별게임을 모두 휴대폰으로 볼 수 있습니다.</p><div id="qrBox"></div><div id="qrUrl"></div><div id="qrCnt">참가 0명</div><div id="qrNames"></div><button type="button" class="btn2 primary" id="qrClose">닫기</button></div></div>
+<div id="qrOv" hidden><div class="qc"><h2>참가자 QR</h2><p>휴대폰 카메라로 QR을 찍고 이름을 입력하세요.<br>조편성, 럭키드로우, CMO게임을 모두 휴대폰으로 볼 수 있습니다.</p><div id="qrBox"></div><div id="qrUrl"></div><div id="qrCnt">참가 0명</div><div id="qrNames"></div><button type="button" class="btn2 primary" id="qrClose">닫기</button></div></div>
 <div id="reveal" hidden>
 <div class="card">
 <div id="rvPrize"></div>
@@ -235,7 +235,7 @@ textarea.short{min-height:96px}
 <div class="tabs" role="tablist">
 <button type="button" role="tab" id="tabSet" aria-selected="true">설정</button>
 <button type="button" role="tab" id="tabWin" aria-selected="false">당첨자</button>
-<button type="button" role="tab" id="tabTeam" aria-selected="false">조편성</button><button type="button" role="tab" id="tabGame" aria-selected="false">조별게임</button>
+<button type="button" role="tab" id="tabTeam" aria-selected="false">조편성</button><button type="button" role="tab" id="tabGame" aria-selected="false">CMO게임</button>
 </div>
 <div id="paneSet">
 <div class="field" id="saveBox">
@@ -310,8 +310,8 @@ textarea.short{min-height:96px}
 <textarea id="teamText" readonly aria-label="조편성 결과 텍스트" style="margin-top:10px"></textarea></div>
 </div>
 <div id="paneGame" hidden>
-<div class="field"><div class="lab">조별게임</div>
-<p class="note">화면 위쪽 "조별게임"에서 게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다. 조편성을 먼저 마치면 그 조로 진행됩니다.</p>
+<div class="field"><div class="lab">CMO게임</div>
+<p class="note">화면 위쪽 "CMO게임"에서 게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다. 조편성을 먼저 마치면 그 조로 진행됩니다.</p>
 <div id="gamePaneList" style="margin-top:8px"></div>
 <p class="note" style="margin-top:10px">새 게임 추가: games 폴더에 진행자 페이지와 휴대폰 페이지를 만들고 games/registry.js에 한 줄 등록하면 목록에 나타납니다. (games/README.md 참고)</p></div>
 </div>
@@ -1243,16 +1243,20 @@ function teamDraw(ts){
     c.lineWidth=2+2*fl;c.strokeStyle='hsla('+hue+',85%,'+(60+25*fl)+'%,.8)';
     if(showPhase&&g===tg&&T.phase==='show'){c.strokeStyle='#ffc93c';c.lineWidth=4;c.shadowColor='#ffc93c';c.shadowBlur=18+10*Math.sin(ts/90)}
     c.stroke();c.shadowBlur=0;
-    var hh=Math.min(32,r.h*.2);
+    var hh=Math.min(44,r.h*.18);
     c.textAlign='left';c.textBaseline='middle';c.fillStyle='#fff';c.font='400 '+hh*.8+'px '+DFONT;c.fillText((g+1)+'조',r.x+12,r.y+hh*.65);
     c.textAlign='right';c.font='700 '+Math.max(11,hh*.42)+'px '+FONT;c.fillStyle='rgba(255,255,255,.7)';
     c.fillText((T.placed[g]?T.placed[g].length:0)+'/'+(T.run?T.size[g]:cap),r.x+r.w-12,r.y+hh*.65);
-    var lh=Math.min(24,(r.h-hh-14)/Math.max(1,cap)),px=Math.max(9,Math.min(15,lh*.72)),mem=T.placed[g]||[];
+    /* 팀원 이름은 최대한 크게: 5명 이상이면 2열(이름만), 4명 이하는 1열(이름+부서). 긴 이름만 개별로 줄인다 */
+    var mem=T.placed[g]||[],cols=(cap>=5&&r.w>300)?2:1,rows=Math.ceil(cap/cols),cw=(r.w-28)/cols;
+    var lh=Math.min(66,(r.h-hh-14)/Math.max(1,rows)),px=Math.max(12,Math.min(48,lh*.8));
     for(var k=0;k<mem.length;k++){
-      var pp=T.people[mem[k]],yy=r.y+hh+10+k*lh+lh/2;
-      c.textAlign='left';c.font='700 '+px+'px '+FONT;c.fillStyle=(k===mem.length-1&&fl>0)?'#ffe27a':'#fff';c.fillText(pp.name,r.x+14,yy);
-      c.textAlign='right';c.font='400 '+Math.max(8,px*.78)+'px '+FONT;c.fillStyle='rgba(255,255,255,.55)';
-      var dn=pp.dept;c.fillText(dn,r.x+r.w-12,yy);
+      var pp=T.people[mem[k]],col=cols>1?k%2:0,row=cols>1?Math.floor(k/2):k,yy=r.y+hh+10+row*lh+lh/2,x0=r.x+14+col*cw;
+      var avail=cols>1?cw-14:cw-8,dpx=Math.max(10,px*.5),dwid=0;
+      if(cols===1){c.font='400 '+Math.max(10,px*.55)+'px '+FONT;dwid=c.measureText(pp.dept).width+10}
+      var np=px;c.font='700 '+np+'px '+FONT;var nw=c.measureText(pp.name).width;if(nw>avail-dwid)np=Math.max(11,np*(avail-dwid)/nw);
+      c.textAlign='left';c.font='700 '+np+'px '+FONT;c.fillStyle=(k===mem.length-1&&fl>0)?'#ffe27a':'#fff';c.fillText(pp.name,x0,yy);
+      if(cols===1){c.textAlign='right';c.font='400 '+Math.max(10,px*.55)+'px '+FONT;c.fillStyle='rgba(255,255,255,.6)';c.fillText(pp.dept,x0+cw-6,yy)}
     }
     if(conflict){rrect(r.x,r.y,r.w,r.h,12);c.fillStyle='rgba(255,40,90,.35)';c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='700 '+Math.max(12,Math.min(20,r.h*.12))+'px '+FONT;c.fillText('같은 부서 ✕',r.x+r.w/2,r.y+r.h/2)}
   }
@@ -1416,8 +1420,8 @@ function pwOpen(){
   w.addEventListener('resize',resize);w.document.addEventListener('keydown',onKey);
   w.addEventListener('pagehide',pwClose);
   var sg=w.document.createElement('div');sg.id='scrGame';sg.style.cssText='position:fixed;inset:0;z-index:5;background:#0b0922;color:#f4f1ff;display:none;align-items:center;justify-content:center;font:700 44px sans-serif';
-  var sm=w.document.createElement('div');sm.id='scrMsg';sm.textContent='🎮 조별게임';sg.appendChild(sm);
-  var sf=w.document.createElement('iframe');sf.id='scrFrame';sf.title='조별게임 화면';sf.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:none';sg.appendChild(sf);
+  var sm=w.document.createElement('div');sm.id='scrMsg';sm.textContent='🎮 CMO게임';sg.appendChild(sm);
+  var sf=w.document.createElement('iframe');sf.id='scrFrame';sf.title='CMO게임 화면';sf.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:none';sg.appendChild(sf);
   w.document.body.appendChild(sg);
   var qb=w.document.createElement('div');qb.id='scrQr';qb.style.cssText='position:fixed;top:12px;right:12px;z-index:60;background:#fff;border-radius:14px;padding:10px;width:clamp(150px,12vw,240px);box-shadow:0 6px 30px #000a;display:none;text-align:center;font:700 clamp(11px,1vw,16px) sans-serif;color:#222';
   w.document.body.appendChild(qb);
@@ -1500,7 +1504,7 @@ $('#btnCodeApply').addEventListener('click',function(){
 
 
 
-/* ================= 허브: 휴대폰 연결 / 조별게임 ================= */
+/* ================= 허브: 휴대폰 연결 / CMO게임 ================= */
 var HUB={room:'',net:null,players:{},qrSeen:false};
 var MOCKQ=/[?&]mock\b/.test(location.search);
 function hubRoom(){
@@ -1551,7 +1555,7 @@ function showQr(){
 }
 $('#btnQr').addEventListener('click',showQr);
 $('#qrClose').addEventListener('click',function(){$('#qrOv').hidden=true});
-/* --- 조별게임 --- */
+/* --- CMO게임 --- */
 function postTeams(){
   var f=$('#gvFrame');if(!f||!f.contentWindow||$('#gvRun').hidden)return;
   try{f.contentWindow.postMessage({t:'hub',room:hubRoom(),teams:teamsOut()},'*')}catch(e){}
