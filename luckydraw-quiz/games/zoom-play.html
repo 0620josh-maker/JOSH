@@ -31,12 +31,12 @@ body{padding:10px 12px calc(20px + env(safe-area-inset-bottom));max-width:560px;
 var $=function(s){return document.querySelector(s)};
 var room=(location.hash||'').replace('#','').trim(),root=$('#root');
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-var pid='',name='',team=-1,tn='',net=null,st=null,sentRi=-1,msg='';
+var role='',pid='',name='',team=-1,tn='',net=null,st=null,sentRi=-1,msg='';
 try{pid=sessionStorage.getItem('zm.pid')||''}catch(e){}
 if(!pid){pid=Net.rid(10);try{sessionStorage.setItem('zm.pid',pid)}catch(e){}}
 window.addEventListener('message',function(e){
   var m=e.data;if(!m||m.t!=='me')return;
-  var ch=(m.name!==name||m.team!==team);name=m.name||'';team=(m.team==null?-1:m.team);tn=m.tn||'';if(m.pid)pid=m.pid;if(ch)render();
+  var ch=(m.name!==name||m.team!==team||(m.role||'')!==role);role=m.role||'';name=m.name||'';team=(m.team==null?-1:m.team);tn=m.tn||'';if(m.pid)pid=m.pid;if(ch)render();
 });
 try{parent.postMessage({t:'game-ready',id:'zoom'},'*')}catch(e){}
 if(!room){root.appendChild(el('div','card','방 정보가 없습니다.'));return}
@@ -66,7 +66,7 @@ function render(){
   root.appendChild(c);
   if(ph==='play'){
     var mine=team>=0&&st.teams[team]&&st.teams[team].u;
-    var b=el('button','',team<0?'조가 배정되면\n참여할 수 있습니다':(mine?'우리 조는\n이번 문제 도전 완료':(sentRi===st.ri?'누르는 중...':'🔔 정답!')));b.id='buzz';b.type='button';b.style.whiteSpace='pre-line';
+    var b=el('button','',team<0?(role?'오늘의 '+role+'\n관전하며 진행해요':'조가 배정되면\n참여할 수 있습니다'):(mine?'우리 조는\n이번 문제 도전 완료':(sentRi===st.ri?'누르는 중...':'🔔 정답!')));b.id='buzz';b.type='button';b.style.whiteSpace='pre-line';
     b.disabled=team<0||mine||sentRi===st.ri||st.paused;
     if(st.paused){b.textContent='일시정지 중'}
     b.addEventListener('pointerdown',function(e){e.preventDefault();press()});

@@ -46,12 +46,12 @@ var $=function(s){return document.querySelector(s)};
 var room=(location.hash||'').replace('#','').trim();
 var root=$('#root');
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-var pid='',name='',team=-1,tn='',net=null,st=null,stAt=0,netOn=false,sent={},myAns={},msg='';
+var role='',pid='',name='',team=-1,tn='',net=null,st=null,stAt=0,netOn=false,sent={},myAns={},msg='';
 try{pid=sessionStorage.getItem('qz.pid')||''}catch(e){}
 if(!pid)pid=Net.rid(10);
 window.addEventListener('message',function(e){
   var m=e.data;if(!m||m.t!=='me')return;
-  var ch=(m.name!==name||m.team!==team);
+  var ch=(m.name!==name||m.team!==team||(m.role||'')!==role);role=m.role||'';
   name=m.name||'';team=(m.team==null?-1:m.team);tn=m.tn||'';if(m.pid)pid=m.pid;
   if(ch)render();
 });
@@ -73,7 +73,7 @@ function timeLeft(){
 function render(){
   root.textContent='';
   if(!st){root.appendChild(el('div','card msg','진행자가 인물퀴즈를 시작하기를 기다리는 중입니다.'));return}
-  if(team<0){root.appendChild(el('div','card msg','조가 배정되면 참여할 수 있습니다.'));}
+  if(team<0){root.appendChild(el('div','card msg',role?('오늘의 '+role+' · 문제를 함께 보며 진행해요.\n답은 각 조가 제출합니다.'):'조가 배정되면 참여할 수 있습니다.'));}
   var ph=st.ph;
   if(ph==='lobby'){root.appendChild(el('div','card msg','곧 문제가 시작됩니다. 잠시만 기다려 주세요.'))}
   if(ph==='q'||ph==='reveal'){
