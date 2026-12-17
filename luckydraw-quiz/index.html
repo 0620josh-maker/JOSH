@@ -965,7 +965,7 @@ function closeReveal(){
   clearTimeout(bingoT);bingoT=0;
   $('#reveal').hidden=true;run=null;setLocked(false);prepareIdle();updateHud();
 }
-$('#rvOk').addEventListener('click',closeReveal);
+$('#rvOk').addEventListener('click',function(){var bg=!!(run&&run.pr&&run.pr.bingo);closeReveal();if(bg)startDraw()});   // 피플빙고: '다음 이름'은 바로 다음 사람을 뽑는다
 $('#rvAbsent').addEventListener('click',function(){
   var w=S.winners.pop();if(w){S.absent.push(w.name);save();toast(w.name+'님을 제외했습니다. 다시 추첨해 주세요.')}
   closeReveal();
