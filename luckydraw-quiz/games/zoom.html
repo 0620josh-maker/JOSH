@@ -103,10 +103,10 @@ body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
 <h2>설정</h2>
 <div class="row"><div class="fld"><label for="timeIn">힌트 간격(초)</label><input id="timeIn" type="number" min="2" max="60" value="5"></div></div>
 <div class="row" style="margin-top:8px"><div class="fld"><label for="p0">첫 힌트 점수</label><input id="p0" type="number" min="1" value="10"></div><div class="fld"><label for="pstep">단계마다 감점</label><input id="pstep" type="number" min="0" value="2"></div></div>
-<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="showAns"> 정답 공개 때 발표 화면·휴대폰에도 정답 이름 표시 (기본: 끔)</label>
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="showAns"> (참고) 정답 공개 때 발표 화면·휴대폰에 정답 이름이 항상 표시됩니다</label>
 <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="relast"> 마지막 힌트에서는 이미 도전한 조도 다시 도전 가능</label>
 <div class="fld" style="margin-top:12px"><label for="ansTx">정답 이름 (1~18번 이미지 순서, 한 줄에 하나)</label><textarea id="ansTx" spellcheck="false" style="min-height:260px"></textarea>
-<p class="note">정답 이름은 진행자 패널에서만 보입니다. 이미지 파일명(z1~z18.jpg)에는 정답이 들어 있지 않습니다.</p></div>
+<p class="note">문제 진행 중에는 정답이 진행자 패널에서만 보이고, 정답 공개 때 발표 화면에 이미지와 함께 표시됩니다. 이미지 파일명(z1~z20.jpg)에는 정답이 들어 있지 않습니다.</p></div>
 <div class="row" style="margin-top:8px"><button class="btn gold" id="bSaveSet" type="button">설정 저장</button></div>
 <p class="note" id="setMsg"></p>
 </div>
@@ -122,9 +122,9 @@ var SCR=/[?&]view=screen/.test(location.search);if(SCR)document.body.classList.a
 /* 이미지마다 확대할 중심(%) */
 var ITEMS=[{img:'img/z1.jpg',fx:62,fy:58},{img:'img/z2.jpg',fx:24,fy:76},{img:'img/z3.jpg',fx:18,fy:63},{img:'img/z4.jpg',fx:41.5,fy:52.8},{img:'img/z5.jpg',fx:23.8,fy:37.2},
   {img:'img/z6.jpg',fx:49,fy:55.8},{img:'img/z7.jpg',fx:51.5,fy:20.6},{img:'img/z8.jpg',fx:31,fy:55.8},{img:'img/z9.jpg',fx:28.4,fy:36.9},{img:'img/z10.jpg',fx:17,fy:56},{img:'img/z11.jpg',fx:27.3,fy:50},{img:'img/z12.jpg',fx:52.9,fy:24.3},{img:'img/z13.jpg',fx:81.4,fy:37.4},
-  {img:'img/z14.jpg',fx:32.4,fy:79.4},{img:'img/z15.jpg',fx:28.7,fy:68.6},{img:'img/z16.jpg',fx:24.5,fy:60.9},{img:'img/z17.jpg',fx:50,fy:14.6},{img:'img/z18.jpg',fx:42.5,fy:30.2}];
+  {img:'img/z14.jpg',fx:32.4,fy:79.4},{img:'img/z15.jpg',fx:28.7,fy:68.6},{img:'img/z16.jpg',fx:24.5,fy:60.9},{img:'img/z17.jpg',fx:50,fy:14.6},{img:'img/z18.jpg',fx:42.5,fy:30.2},{img:'img/z19.jpg',fx:50,fy:30},{img:'img/z20.jpg',fx:54,fy:66.5}];
 var ZL=[8.4,5.4,3.6,2.2,1]; /* 첫 힌트 확대율: 이전 7배의 1.2배(난이도 약 20% 상승) */
-var DEFANS='상하치즈 프로틴 치즈 스트링\n매일 바이오 그릭요거트 플레인\n매일두유 플레인 고단백\n소화가 잘되는 우유 저지방 2% UF\n상하목장 유기농 우유\n허쉬 초콜릿드링크 쿠키앤크림\n상하목장 유기농 주스 (사과·딸기·케일)\n매일 바이오 첵스초코\n어메이징 오트 말차\n매일야채 고농축 호박의 힘\n피크닉 청포도\n마이 카페라떼 파르페\n루어팍 무염 버터 250g\n퓨어틴 커피 쉐이크\n상하목장 슬로우 콩물두유 서리태\n카스텔로 갈릭 휘핑 크림치즈\n바리스타룰스 (병 커피)\n바리스타룰스 로어슈거 에스프레소 라떼';
+var DEFANS='프로틴치즈 스트링 20g\n바이오 그릭요거트 플레인 150g\n매일두유 고단백 190mL\n소화가 잘되는 우유 저지방 190mL\n상하목장 유기농 우유 125mL\n허쉬 초콜릿드링크 쿠키앤크림 235mL\n상하목장 유기농 주스 (사과·딸기·케일) 125mL\n매일바이오 첵스초코 122g\n어메이징 오트 말차 190mL\n매일야채 고농축 호박의 힘 125mL\n피크닉 청포도 200mL\n마이카페라떼 파르페 220mL\n루어팍 무염 버터 250g\n퓨어틴 커피 쉐이크 330mL\n상하목장 콩물두유 서리태 180mL\n카스텔로 갈릭 휘핑 크림치즈 150g\n바리스타룰스 오르조 블랙 무라벨 350mL\n바리스타룰스 로어슈거 에스프레소 라떼 250mL\n상하목장 프로즌 그릭요거트 Delight 망고 350ml\n상하목장 유기농 아기치즈 2단계 170g';
 var DEFA=DEFANS.split('\n');
 var S={timeSec:5,p0:10,pstep:2,relast:false,showAns:false,ansTx:DEFANS};
 try{var sv=JSON.parse(localStorage.getItem('zm.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
@@ -142,7 +142,7 @@ function viewOut(){
     img:it.img,fx:it.fx,fy:it.fy,z:(ph==='reveal'||ph==='final'||ph==='lobby')?1:ZL[Math.min(G.hi,ZL.length-1)],
     buzz:G.buzz?{t:G.buzz.team,tn:teams.order[G.buzz.team],name:G.buzz.name}:null,
     teams:teams.order.map(function(n,i){return{n:n,s:G.sc[i],u:!!G.used[i]}})};
-  if(ph==='reveal')v.res=G.res?{t:G.res.team,tn:teams.order[G.res.team],name:G.res.name,pts:G.res.pts}:null,v.ans=S.showAns?answers()[G.ri]:undefined;
+  if(ph==='reveal')v.res=G.res?{t:G.res.team,tn:teams.order[G.res.team],name:G.res.name,pts:G.res.pts}:null,v.ans=answers()[G.ri];
   if(ph==='final')v.wins=ITEMS.map(function(it,i){var e=(G.log||[]).filter(function(l){return l.ri===i}).pop();
     return e?{ri:i,img:it.img,t:e.t>=0?teams.order[e.t]:'',by:e.by||'',p:e.p||0}:null}).filter(Boolean);
   return v;

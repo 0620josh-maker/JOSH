@@ -42,6 +42,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bingoList .bc span{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:#e8e4ff}
 #bingoList .bc span.new{background:var(--gold);color:#2b1c00}
 #bingoList[hidden]{display:none}
+#bingoDone{position:absolute;right:16px;bottom:16px;width:min(26%,300px);max-height:34%;overflow:hidden;background:rgba(12,9,40,.8);border:1px solid #37ffb0;border-radius:14px;padding:10px 12px;backdrop-filter:blur(4px)}
+#bingoDone h4{margin:0 0 8px;font-size:13px;color:#37ffb0;letter-spacing:.06em}
+#bingoDone .bc{display:flex;flex-wrap:wrap;gap:5px}
+#bingoDone .bc span{font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(55,255,176,.15);color:#d8ffee}
+#bingoDone .bc span b{color:#37ffb0;margin-right:4px}
+#bingoDone .bc span.new{background:#37ffb0;color:#052b1c}#bingoDone .bc span.new b{color:#052b1c}
+#bingoDone[hidden]{display:none}
+#bingoDone:not([hidden])+#bingoList{max-height:calc(100% - 62px - 34% - 30px)}
+#bingoEnd{position:absolute;inset:0;z-index:30;background:#0a0820;display:flex;flex-direction:column;align-items:center;padding:4% 5%;overflow:hidden}
+#bingoEnd h2{font:400 clamp(30px,4.4vw,64px) var(--display);color:var(--gold);margin:0 0 3%;text-shadow:0 0 30px #ffc93c66}
+#bingoEnd .bc{display:flex;flex-wrap:wrap;gap:12px 14px;justify-content:center;align-content:flex-start;width:100%}
+#bingoEnd .bc span{font:700 clamp(20px,2.6vw,38px) var(--body);padding:6px 20px;border-radius:999px;background:rgba(55,255,176,.16);color:#e6fff4;border:1px solid #37ffb066}
+#bingoEnd .bc span b{color:#37ffb0;margin-right:8px}
+#bingoEnd .none{font:500 clamp(18px,2vw,30px) var(--body);color:var(--muted)}
+#bingoEnd[hidden]{display:none}
+#btnBingoEnd{font:700 16px var(--body)!important;color:#052b1c!important;background:#37ffb0!important;border:0!important;border-radius:999px!important;padding:12px 26px!important;cursor:pointer;margin-left:10px;opacity:1!important}
+#btnBingoEnd[hidden]{display:none}
 #poolTag{position:absolute;right:16px;top:14px;font-size:13px;color:var(--muted);background:rgba(12,9,40,.72);border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-variant-numeric:tabular-nums}
 #toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--gold);color:var(--ink);border-radius:12px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90%;text-align:center}
 #toast.on{opacity:1}
@@ -112,7 +129,7 @@ body.scr{margin:0;overflow:hidden;background:#0a0820}
 body.scr #stageWrap{position:fixed;inset:0;margin:0;border:0;border-radius:0;min-height:0}
 body.scr #rvBtns,body.scr #toast{display:none!important}
 body.scr.qrpin #poolTag{right:clamp(170px,14vw,260px)}
-body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag,body.scr #bingoList{zoom:1.5}
+body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag,body.scr #bingoList,body.scr #bingoDone{zoom:1.5}
 #stagePH{position:relative;flex:1;min-height:320px;margin:0 16px;border-radius:20px;border:1px solid var(--line);overflow:hidden;background:#0a0820}
 #stagePH[hidden]{display:none}
 #stagePH #gameView{border-radius:20px;background:var(--bg);z-index:6}
@@ -125,7 +142,7 @@ body.scr #prizeTag,body.scr #poolTag,body.scr #teamTag,body.scr #bingoList{zoom:
 #phToast:empty{display:none}
 #phRv{position:absolute;left:0;right:0;bottom:14px;z-index:8;display:flex;gap:10px;justify-content:center}
 #scrHint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#ffd23fee;color:#222;border:0;border-radius:999px;padding:10px 20px;font:700 16px sans-serif;cursor:pointer}
-body.aud #prizeTag,body.aud #poolTag,body.aud #teamTag,body.aud #bingoList{zoom:1.5}
+body.aud #prizeTag,body.aud #poolTag,body.aud #teamTag,body.aud #bingoList,body.aud #bingoDone{zoom:1.5}
 body:not(.aud) #audWait{display:none}
 #pzBox{margin-top:8px}
 #pzBox .lab2{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
@@ -167,7 +184,9 @@ body:not(.aud) #audWait{display:none}
 <canvas id="fx"></canvas>
 <div id="prizeTag"><span class="lbl">지금 추첨</span><strong id="prizeName">-</strong><span id="prizeProg"></span></div>
 <div id="poolTag"></div>
+<div id="bingoDone" hidden><h4>🎉 빙고 완성 <span id="bdN"></span></h4><div class="bc" id="bdChips"></div></div>
 <div id="bingoList" hidden><h4>호명된 사람 <span id="blN"></span></h4><div class="bc" id="blChips"></div></div>
+<div id="bingoEnd" hidden></div>
 <div id="teamTag" hidden></div>
 <div id="gameView" hidden>
 <div id="gvList"><h2>CMO게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
@@ -192,7 +211,7 @@ body:not(.aud) #audWait{display:none}
 <button type="button" data-mode="plinko" aria-pressed="false">핀볼 구슬 배틀</button>
 <button type="button" data-mode="slot" aria-pressed="false">피플빙고</button>
 </div>
-<button id="btnDraw" type="button">추첨 시작</button>
+<button id="btnDraw" type="button">추첨 시작</button><button id="btnBingoEnd" type="button" hidden>빙고 종료</button>
 </div>
 <div id="teamCtl" hidden>
 <div class="g2"><label for="teamN">조 수 <input type="number" id="teamN" min="2" max="30" step="1"></label><label for="teamSpeed">속도 <select id="teamSpeed"><option value="slow">천천히</option><option value="normal">보통</option><option value="fast">빠르게</option><option value="turbo">초고속(점검용)</option></select></label><button type="button" class="ghost" id="btnTeamStep">한 명씩</button><button type="button" class="ghost" id="btnTeamReset">처음으로</button></div>
@@ -756,7 +775,7 @@ var slot={max:0,dur:.87,
   draw:function(t,ts){
     if(t===null&&!this.held){this.explain();return}
     var L=this.seq.length,u=t===null?1:Math.min(t/this.dur,1),p=(L-1)*(1-Math.pow(1-u,3.2));
-    var sh=bingoCount()>0,cx=sh?W*.40:W/2;
+    var sh=bingoCount()>0||bwList().length>0,cx=sh?W*.40:W/2;
     var rh=Math.min(H*.2,118),cy=H*.54,pw=Math.min(W*(sh?.62:.82),780),px0=cx-pw/2;
     c.fillStyle='#100d36';c.strokeStyle='#2ee6ff';c.lineWidth=3;
     c.beginPath();c.roundRect?c.roundRect(px0,cy-rh*2.2,pw,rh*4.4,22):c.rect(px0,cy-rh*2.2,pw,rh*4.4);c.fill();c.shadowColor='#2ee6ff';c.shadowBlur=24;c.stroke();c.shadowBlur=0;
@@ -778,13 +797,31 @@ var slot={max:0,dur:.87,
   }
 };
 function bingoCount(){return S.mode==='slot'?S.winners.filter(function(w){return w.prize==='피플빙고'}).length:0}
+var bingoOver=false;
+function bwList(){return Array.isArray(S.bingoWin)?S.bingoWin:(S.bingoWin=[])}
+function renderBingoDone(){
+  var bg=S.mode==='slot',L=bwList(),box=$('#bingoDone');
+  box.hidden=!(bg&&L.length&&!bingoOver);
+  if(L.length){$('#bdN').textContent='('+L.length+')';var ch=$('#bdChips');ch.textContent='';L.forEach(function(w,i){var sp=document.createElement('span');var b=document.createElement('b');b.textContent=(i+1);sp.appendChild(b);sp.appendChild(document.createTextNode(w.name));if(i===L.length-1)sp.className='new';ch.appendChild(sp)})}
+  var en=$('#bingoEnd');en.hidden=!(bg&&bingoOver);
+  if(bg&&bingoOver){en.textContent='';var h=document.createElement('h2');h.textContent='🎉 빙고 완성자 ('+L.length+'명)';en.appendChild(h);var bc=document.createElement('div');bc.className='bc';
+    if(!L.length){var nn=document.createElement('div');nn.className='none';nn.textContent='빙고를 완성한 사람이 없습니다.';bc.appendChild(nn)}
+    L.forEach(function(w,i){var sp=document.createElement('span');var b=document.createElement('b');b.textContent=(i+1);sp.appendChild(b);sp.appendChild(document.createTextNode(w.name));bc.appendChild(sp)});en.appendChild(bc)}
+  $('#bingoList').style.visibility=bingoOver?'hidden':'';
+  var be=$('#btnBingoEnd');be.hidden=!bg;be.textContent=bingoOver?'빙고 재개':'빙고 종료';
+}
+$('#btnBingoEnd').addEventListener('click',function(){
+  if(run)return;bingoOver=!bingoOver;
+  if(bingoOver){clearTimeout(bingoT);bingoT=0}
+  $('#btnDraw').disabled=bingoOver;renderBingoDone();
+});
 function renderBingoList(){
   var box=$('#bingoList'),n=bingoCount();box.hidden=!n;if(!n)return;
   $('#blN').textContent='('+n+')';var ch=$('#blChips');ch.textContent='';
   S.winners.filter(function(w){return w.prize==='피플빙고'}).reverse().forEach(function(w,i){var sp=document.createElement('span');sp.textContent=w.name;if(i===0)sp.className='new';ch.appendChild(sp)});
 }
 slot.explain=function(){
-  var sh=bingoCount()>0,cx=sh?W*.40:W/2,m=Math.min(W,H),pw=Math.min(W*(sh?.66:.88),1180),ph=Math.min(H*.76,m*.95),px0=cx-pw/2,py0=H*.15;
+  var sh=bingoCount()>0||bwList().length>0,cx=sh?W*.40:W/2,m=Math.min(W,H),pw=Math.min(W*(sh?.62:.88),1180),ph=Math.min(H*.76,m*.95),px0=cx-pw/2,py0=H*.15;
   c.fillStyle='rgba(16,13,54,.92)';c.strokeStyle='#2ee6ff';c.lineWidth=3;
   c.beginPath();c.roundRect?c.roundRect(px0,py0,pw,ph,26):c.rect(px0,py0,pw,ph);c.fill();c.shadowColor='#2ee6ff';c.shadowBlur=22;c.stroke();c.shadowBlur=0;
   c.textAlign='center';c.textBaseline='middle';
@@ -910,14 +947,14 @@ function prepareIdle(){
 }
 function toast(m){if(PW&&!PW.closed){var pt=document.getElementById('phToast');if(pt){pt.textContent=m;clearTimeout(toast.p);toast.p=setTimeout(function(){pt.textContent=''},3200)}return}var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},3200)}
 function setLocked(l){
-  $('#btnDraw').disabled=l;
+  $('#btnDraw').disabled=l||(S.mode==='slot'&&bingoOver);
   document.querySelectorAll('#modes button').forEach(function(b){b.disabled=l});
 }
 function updateHud(){
   var pr=curPrize(),p=pool(),total=parseNames().length;
   var bg=S.mode==='slot';$('#prizeTag .lbl').textContent=bg?'피플 빙고':'지금 추첨';$('#btnDraw').textContent=bg?'빙고 시작':'추첨 시작';
-  if(bg){$('#prizeName').textContent='이름 호명';$('#prizeProg').textContent='호명 '+S.winners.filter(function(w){return w.prize==='피플빙고'}).length+'명';$('#poolTag').textContent='아직 안 나온 사람 '+p.length+'명 / 전체 '+total+'명';renderPanel();renderBingoList();return}
-  $('#bingoList').hidden=true;
+  if(bg){$('#prizeName').textContent='이름 호명';$('#prizeProg').textContent='호명 '+S.winners.filter(function(w){return w.prize==='피플빙고'}).length+'명';$('#poolTag').textContent='아직 안 나온 사람 '+p.length+'명 / 전체 '+total+'명';renderPanel();renderBingoList();renderBingoDone();return}
+  $('#bingoList').hidden=true;$('#bingoDone').hidden=true;$('#bingoEnd').hidden=true;$('#btnBingoEnd').hidden=true;
   if(isPrizeWheel()&&!S.rank){var TT=Math.max(1,Math.round(+S.pzTotal)||1),dn=S.pzDone||0;$('#prizeName').textContent='경품 룰렛';$('#prizeProg').textContent=dn>=TT?'모두 완료':(dn+1)+' / '+TT+'번째';$('#poolTag').textContent='남은 횟수 '+Math.max(0,TT-dn)+'회 · 경품 '+pzAvail().length+'종';renderPanel();return}
   if(S.rank){$('#prizeName').textContent='등수 시상';$('#prizeProg').textContent='1등 ~ '+(Math.round(+S.rankN)||1)+'등'}
   else if(!pr){$('#prizeName').textContent='추첨 종료';$('#prizeProg').textContent='모든 경품 완료'}
@@ -1109,7 +1146,7 @@ $('#btnResetAll').addEventListener('click',function(){
   if(!rstAll){rstAll=setTimeout(function(){rstAll=0;b.textContent='전체 리셋 (테스트 기록 모두 삭제)'},4000);b.textContent='한 번 더 누르면 모든 기록이 삭제됩니다';return}
   clearTimeout(rstAll);rstAll=0;b.textContent='전체 리셋 (테스트 기록 모두 삭제)';
   clearTimeout(bingoT);bingoT=0;
-  S.winners=[];S.absent=[];S.sel=-1;S.pzDone=0;S.pzLog=[];(S.pz||[]).forEach(function(r){r.u=0});
+  S.winners=[];S.bingoWin=[];bingoOver=false;S.absent=[];S.sel=-1;S.pzDone=0;S.pzLog=[];(S.pz||[]).forEach(function(r){r.u=0});
   if(typeof slot!=='undefined')slot.held=false;
   teamReset();
   var n=0;
@@ -1131,7 +1168,7 @@ $('#btnResetAll').addEventListener('click',function(){
 $('#btnReset').addEventListener('click',function(){
   if(run)return;var b=$('#btnReset');
   if(!rst){rst=setTimeout(function(){rst=0;b.textContent='당첨 기록 초기화'},3000);b.textContent='한 번 더 누르면 초기화됩니다';return}
-  clearTimeout(rst);rst=0;b.textContent='당첨 기록 초기화';S.winners=[];S.absent=[];S.sel=-1;S.pzDone=0;S.pzLog=[];(S.pz||[]).forEach(function(r){r.u=0});save();renderPz();prepareIdle();updateHud();toast('당첨 기록을 초기화했습니다.');
+  clearTimeout(rst);rst=0;b.textContent='당첨 기록 초기화';S.winners=[];S.bingoWin=[];bingoOver=false;S.absent=[];S.sel=-1;S.pzDone=0;S.pzLog=[];(S.pz||[]).forEach(function(r){r.u=0});save();renderPz();prepareIdle();updateHud();toast('당첨 기록을 초기화했습니다.');
 });
 $('#btnCopy').addEventListener('click',function(){
   var v=$('#resultText').value;if(!v){toast('복사할 당첨자가 없습니다.');return}
@@ -1558,6 +1595,7 @@ function updateJoin(){
 function hubMsg(t,o){
   if(!o)return;
   if(t==='hub'&&o.hid&&o.hid!==HID&&!HUB.dupWarned){HUB.dupWarned=true;toast('같은 방에 다른 라이브허브 창이 열려 있습니다. 한 창만 남기고 닫아 주세요.')}
+  if(t==='bingo'&&o.name){var bn=String(o.name).slice(0,12),BL=bwList();if(S.mode==='slot'&&!bingoOver&&!BL.some(function(w){return w.name===bn})){BL.push({name:bn,t:Date.now()});save();renderBingoDone();pubHubSoon()}return}
   if(t==='join'&&o.pid&&o.name){var nw=!HUB.players[o.pid]||HUB.players[o.pid].name!==String(o.name).slice(0,12);HUB.players[o.pid]={name:String(o.name).slice(0,12),t:Date.now()};updateJoin();if(nw)pubHubSoon()}
 }
 function teamsOut(){
@@ -1572,7 +1610,7 @@ function pubHub(){
   var roles={};(S.roster||[]).forEach(function(r){if(r[2]==='사회'||r[2]==='진행')roles[r[0]]=r[2]});
   var bg=S.mode==='slot',pr=bg?{name:'피플 빙고'}:(S.rank?{name:'등수 시상'}:curPrize());
   var o={v:1,view:S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
-    draw:{bingo:bg||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
+    draw:{bingo:bg||undefined,bw:bg?bwList().map(function(w){return w.name}):undefined,bo:bg&&bingoOver||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();
 }

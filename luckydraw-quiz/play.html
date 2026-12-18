@@ -141,6 +141,12 @@ function renderDraw(){
   var d=hub.draw||{};
   if(d.bingo){
     var bc=el('div','card');bc.style.textAlign='center';bc.appendChild(el('div','sub','👥 피플 빙고'));bc.appendChild(el('p','prize','이름이 불리면 내 빙고판에 체크!'));bc.appendChild(el('p','sub','큰 화면을 보세요. 가로·세로·대각선 한 줄이 완성되면 "빙고!"를 외치세요.'));body.appendChild(bc);
+    var bwn=d.bw||[],bi=bwn.indexOf(name);
+    var bk=el('div','card');bk.style.textAlign='center';
+    if(bi>=0){bk.appendChild(el('div','msg ok','✅ 빙고 제출 완료! '+(bi+1)+'번째로 접수되었어요.'))}
+    else if(d.bo){bk.appendChild(el('div','sub','빙고가 종료되었습니다.'))}
+    else{var bb=el('button','big','🎉 빙고!');bb.type='button';bb.onclick=function(){if(!netOn||!name)return;if(!confirm('빙고를 완성하셨나요? 제출하면 큰 화면에 이름이 표시됩니다.'))return;bb.disabled=true;bb.textContent='제출 중...';net.pub('bingo',{pid:pid,name:name},false,true);setTimeout(function(){if(bb.isConnected){bb.disabled=false;bb.textContent='🎉 빙고!'}},4000)};bk.appendChild(bb);bk.appendChild(el('p','sub','한 줄(가로·세로·대각선)을 완성했을 때만 눌러 주세요.'))}
+    body.appendChild(bk);
     var bw=el('div','card');bw.appendChild(el('div','sub','지금까지 호명된 사람'));
     var bl=(d.winners||[]).slice().reverse();
     if(!bl.length)bw.appendChild(el('p','sub','아직 호명된 사람이 없습니다.'));
