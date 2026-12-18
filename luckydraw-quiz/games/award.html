@@ -98,7 +98,7 @@ var TITLE='올해의 CMO상';
 var DEFA='개인|프로야근러상|올 한해 지박령처럼 사무실에 가장 오래 남아 있었던 사람은?\n개인|땡큐베리마치상|올 한해 가장 고마웠던 사람은?\n개인|수고했어올해도상|올 한해 온갖 억까를 당하며 고생을 제일 많이 했던 사람은?\n개인|친해지고싶어상|올 한해 친해지고 싶었지만 기회가 없어 새해에는 밥먹으면서 친해지고 싶은 사람은?\n개인|분위기메이커상|올 한해 밝은 에너지로 CMO에 해피바이러스를 가장 많이 전파한 사람은?\n팀|고난과역경상|대,내외적 어려운 상황으로 가장 고난과 역경속에서 고군분투한 팀은?\n팀|화기애애상|웃을일이 없는 삭막한 사무실에서도 화기애애한 팀 캐미를 보여주는 팀은?';
 var S={awTx:DEFA,candTx:'',exTx:''};
 try{var sv=JSON.parse(localStorage.getItem('aw.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
-var G=null,net=null,room='',hubNames=[],teamNames=[],teamOf={},bc=null,V=null;
+var G=null,net=null,room='',hubNames=[],rosterNames=[],teamNames=[],teamOf={},bc=null,V=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function lines(t){return String(t||'').split(/\n/).map(function(s){return s.trim()}).filter(Boolean)}
 /* 시상 목록: '개인|상이름|설명' 또는 '팀|상이름|설명' 한 줄에 하나. 개인상을 먼저, 팀상을 나중에 진행한다 */
@@ -111,7 +111,7 @@ function qs(){
   return out.filter(function(a){return a.k==='p'}).concat(out.filter(function(a){return a.k==='t'}));
 }
 function cands(){
-  var base=lines(S.candTx);if(!base.length)base=hubNames.slice();
+  var base=lines(S.candTx);if(!base.length)base=rosterNames.length?rosterNames.slice():hubNames.slice();
   var ex={};lines(S.exTx).forEach(function(n){ex[n]=1});
   var seen={},out=[];base.forEach(function(n){if(!ex[n]&&!seen[n]){seen[n]=1;out.push(n)}});
   return out.sort(function(a,b){return a.localeCompare(b,'ko')});
@@ -194,6 +194,7 @@ function renderView(v,main){
     main.appendChild(el('div','ttl','🏆 '+v.title));
     main.appendChild(el('div','sub','휴대폰으로 투표하세요 · 개인상 '+(v.np||0)+'개 → 팀상 '+(v.nt||0)+'개'));
     main.appendChild(el('div','sub','본인과 본인 조에는 투표할 수 없어요'));
+    var gl=el('div','how');[['1','휴대폰 QR로 접속해 이름을 확인하세요'],['2','시상마다 상 이름과 설명이 나옵니다'],['3','후보 중 한 명(팀상은 한 팀)을 골라 투표하세요'],['4','투표 마감 후 3위부터 1위까지 공개합니다']].forEach(function(x){gl.appendChild(el('div','sub',x[0]+'. '+x[1]))});main.appendChild(gl);
     return;
   }
   if(v.ph==='final'){
@@ -255,6 +256,7 @@ if(SCR){
   window.addEventListener('message',function(e){
     var m=e.data;if(!m||m.t!=='hub')return;
     if(m.room&&!room){room=m.room}
+    if(Array.isArray(m.names)&&m.names.length){rosterNames=m.names.slice();if(G)publish()}
     if(Array.isArray(m.teams)){var nm=[];m.teams.forEach(function(t){(t.m||[]).forEach(function(n){nm.push(n)})});hubNames=nm;teamNames=m.teams.map(function(t){return t.n});teamOf={};m.teams.forEach(function(t){(t.m||[]).forEach(function(n){teamOf[n]=t.n})});if(G)publish()}
   });
   bcOpen();

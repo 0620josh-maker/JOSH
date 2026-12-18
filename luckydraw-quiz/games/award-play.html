@@ -62,7 +62,7 @@ function render(){
   root.textContent='';
   var head=el('div','nm','🏆 올해의 CMO상'+(name?' · '+name:''));root.appendChild(head);
   if(!st){root.appendChild(el('div','card msg','진행자가 시작하기를 기다리는 중입니다.'));return}
-  if(st.ph==='lobby'){root.appendChild(el('div','card msg','곧 투표가 시작됩니다. 잠시만 기다려 주세요.'));return}
+  if(st.ph==='lobby'){root.appendChild(el('div','card msg','올해의 CMO상 투표가 곧 시작됩니다. 시상마다 후보 중 한 명(팀상은 한 팀)을 골라 투표해요. 본인과 본인 조에는 투표할 수 없어요.'));return}
   if(st.ph==='final'){
     var c=el('div','card');c.appendChild(el('div','nm','올해의 CMO상 수상자'));
     (st.done||[]).forEach(function(d){if(!d)return;var r=el('div','sum');r.appendChild(el('span','',(d.k==='t'?'👥 ':'🙋 ')+d.q));r.appendChild(el('b','',d.names.join(', ')));c.appendChild(r)});
@@ -83,7 +83,7 @@ function render(){
     function fill(){
       box.textContent='';
       var f=filter.trim(),base=isT?(st.tcands||[]):(st.cands||[]),cs=base.filter(function(n){return isT?n!==tn:(n!==name&&tm.indexOf(n)<0&&(!f||n.indexOf(f)>=0))});
-      if(!cs.length)box.appendChild(el('div','nm',(isT?(st.tcands&&st.tcands.length):(st.cands&&st.cands.length))?'선택할 수 있는 후보가 없습니다.':'후보 명단을 기다리는 중입니다.'));
+      if(!cs.length)box.appendChild(el('div','nm',(isT?(st.tcands&&st.tcands.length):(st.cands&&st.cands.length))?'선택할 수 있는 후보가 없습니다.':(isT?'조편성을 마친 뒤 팀 투표가 가능합니다. 진행자에게 알려주세요.':'후보 명단이 비어 있습니다. 화면을 새로고침해 주세요.')));
       cs.slice(0,60).forEach(function(n){var b=el('button','chip'+(n===sel?' sel':''),n);b.type='button';b.onclick=function(){sel=n;go.textContent=n+(isT?' 팀에 투표하기':'님에게 투표하기');go.disabled=false;fill()};box.appendChild(b)});
     }
     inp.oninput=function(){filter=inp.value;fill()};

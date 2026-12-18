@@ -1588,7 +1588,7 @@ $('#qrClose').addEventListener('click',function(){$('#qrOv').hidden=true});
 /* --- CMO게임 --- */
 function postTeams(){
   var f=$('#gvFrame');if(!f||!f.contentWindow||$('#gvRun').hidden)return;
-  try{f.contentWindow.postMessage({t:'hub',room:hubRoom(),teams:teamsOut()},'*')}catch(e){}
+  try{f.contentWindow.postMessage({t:'hub',room:hubRoom(),teams:teamsOut(),names:drawNames().split('\n').filter(Boolean)},'*')}catch(e){}
 }
 window.addEventListener('message',function(e){if(e.data&&e.data.t==='game-ready')postTeams()});
 function showGameView(){
