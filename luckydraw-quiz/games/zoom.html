@@ -21,6 +21,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sbrow .rk{font:400 20px var(--display);color:var(--gold);text-align:center}.sbrow .nm{font-weight:700}.sbrow .sc{font:400 24px var(--display);color:var(--gold)}
 .sbrow .bar{grid-column:1/4;height:8px;border-radius:5px;background:#241f55;overflow:hidden}.sbrow .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .8s}
 .sbrow .nm small{display:block;font:400 11px var(--body);color:var(--muted);margin-top:-2px}
+#zrules{text-align:left;width:min(96%,980px);margin:0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);padding:0 2%}
+#zrules .rl{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.4vh,14px) 18px}
+#zrules .rl b{flex:none;width:clamp(28px,3vw,42px);height:clamp(28px,3vw,42px);border-radius:50%;background:var(--gold);color:#2b1c00;display:grid;place-items:center;font:400 clamp(16px,1.8vw,26px) var(--display)}
+#zrules .rl div{text-align:left;font-weight:700;font-size:clamp(15px,1.75vw,26px);line-height:1.35}
+#zrules .rl small{display:block;font-weight:500;font-size:.72em;color:var(--muted);margin-top:2px}
+#zrules .rl.warn{border-color:var(--pink);background:rgba(255,61,127,.12)}#zrules .rl.warn b{background:var(--pink);color:#fff}
 #sb .sub{margin:-6px 0 10px;font-size:12px;color:var(--muted)}
 .sbrow.lock .nm{color:var(--muted);text-decoration:line-through}
 .sbrow.hot .nm{color:var(--pink)}
@@ -78,6 +84,7 @@ body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
 <div id="zbox"><div id="zframe"><img id="zimg" alt="확대된 제품 이미지"></div><div id="zban" hidden></div></div>
 <div id="tbar"><i></i></div>
 <div id="zstage"></div>
+<div id="zrules" hidden></div>
 <div id="zans" hidden></div>
 <div id="zfin" hidden></div>
 </div>
@@ -134,12 +141,13 @@ function answers(){var a=String(S.ansTx||'').split(/\n/).map(function(x){return 
 function ptsFor(hi){return Math.max(0,(+S.p0||10)-(+S.pstep||0)*hi)}
 function span(){return Math.round((+S.timeSec||5)*1000)}
 function newG(){var n=teams.order.length;return{phase:'lobby',ri:-1,hi:0,left:0,paused:false,buzz:null,used:{},res:null,sc:teams.order.map(function(){return 0}),log:[],final:false}}
+var HID=Math.random().toString(36).slice(2,8),ACT=Date.now(),passive=false;
 function saveG(){try{if(G&&room)localStorage.setItem('zm.g.'+room,JSON.stringify(G))}catch(e){}}
 function saveSet(){try{localStorage.setItem('zm.set',JSON.stringify(S))}catch(e){}}
 function viewOut(){
   var it=ITEMS[Math.max(0,G.ri)]||ITEMS[0],ph=G.final?'final':G.phase;
   var v={v:1,ph:ph,ri:G.ri,rn:ITEMS.length,hi:G.hi,hn:ZL.length,pts:ptsFor(G.hi),paused:G.paused,left:Math.max(0,Math.round(G.left)),span:span(),
-    img:it.img,fx:it.fx,fy:it.fy,z:(ph==='reveal'||ph==='final'||ph==='lobby')?1:(G.hi>=ZL.length-1?1:ZL[Math.min(G.hi,ZL.length-1)]*(it.m||1)),
+    img:it.img,fx:it.fx,fy:it.fy,rl:!!S.relast,ts:+S.timeSec||5,pl:ZL.map(function(_,i){return ptsFor(i)}),z:(ph==='reveal'||ph==='final'||ph==='lobby')?1:(G.hi>=ZL.length-1?1:ZL[Math.min(G.hi,ZL.length-1)]*(it.m||1)),
     buzz:G.buzz?{t:G.buzz.team,tn:teams.order[G.buzz.team],name:G.buzz.name}:null,
     teams:teams.order.map(function(n,i){return{n:n,s:G.sc[i],u:!!G.used[i]}})};
   if(ph==='reveal')v.res=G.res?{t:G.res.team,tn:teams.order[G.res.team],name:G.res.name,pts:G.res.pts}:null,v.ans=answers()[G.ri];
@@ -148,11 +156,12 @@ function viewOut(){
   return v;
 }
 function publish(){
+  if(passive){render();return}
   saveG();if(window.LKS&&room)LKS.set(room,'zoom',teams.order,G.sc);V=viewOut();
   if(net)net.pub('g/zoom/state',V,true,true);
   postSnap();render();
 }
-function postSnap(){if(!bc||!V)return;try{bc.postMessage({t:'snap',v:V})}catch(e){}}
+function postSnap(){if(!bc||!V||passive)return;try{bc.postMessage({t:'snap',v:V,hid:HID,act:ACT})}catch(e){}}
 /* ---------- 진행 ---------- */
 function startQ(){
   G.ri++;if(G.ri>=ITEMS.length){G.final=true;G.phase='reveal';G.ri=ITEMS.length-1;publish();return}
@@ -173,7 +182,7 @@ function judge(ok){
   G.phase='play';publish();
 }
 function onBuzz(o){
-  if(!G||!o)return;var rep=function(x){if(net&&o.pid)net.pub('g/zoom/to/'+o.pid,x)};
+  if(!G||!o||passive)return;var rep=function(x){if(net&&o.pid)net.pub('g/zoom/to/'+o.pid,x)};
   var nm=String(o.name||'').trim().slice(0,12),t=teams.order.indexOf(teams.nameTeam[nm]);
   if(t<0&&o.team!=null&&o.team>=0&&o.team<teams.order.length)t=+o.team;
   if(t<0){rep({ok:false,why:'noteam'});return}
@@ -185,7 +194,7 @@ function onBuzz(o){
 }
 function onTick(ts){
   var dt=ts-lastTick;lastTick=ts;
-  if(G&&G.phase==='play'&&!G.paused&&dt<1000){
+  if(G&&!passive&&G.phase==='play'&&!G.paused&&dt<1000){
     G.left-=dt;
     if(G.left<=0)nextHint();
     else{V=viewOut();var tb=$('#tbar i');if(tb)tb.style.width=Math.max(0,V.left/V.span*100)+'%';if(ts-lastPost>150){lastPost=ts;postSnap()}}
@@ -219,13 +228,29 @@ function applyView(v){
     requestAnimationFrame(function(){im.style.transition='';im.style.transform='scale('+v.z+')'});
     var zb=$('#zban');if(v.buzz){zb.hidden=false;zb.textContent='🔔 '+v.buzz.tn+' '+v.buzz.name+' 정답 도전!'}else zb.hidden=true;
     var st=$('#zstage');st.textContent='';
-    if(v.ph==='lobby')st.textContent='확대된 이미지가 점점 넓어집니다 · 가장 먼저 정답 버튼을 누르세요';
+    if(v.ph==='lobby')st.textContent='';
     else for(var i=0;i<v.hn;i++){var d=el('span',i===v.hi?'':'',i<=v.hi?'●':'○');if(i===v.hi)d=el('b','','●');st.appendChild(d);st.appendChild(document.createTextNode(' '))}
     var a=$('#zans');
     if(v.ph==='reveal'){a.hidden=false;a.textContent=v.ans||'정답 공개!';if(v.res)a.appendChild(el('small','','🎉 '+v.res.tn+' '+v.res.name+' +'+v.res.pts+'점'));else a.appendChild(el('small','','아쉽게도 정답자가 없습니다'))}else a.hidden=true;
     var t=$('#tbar i');if(t)t.style.width=(v.ph==='play'?Math.max(0,v.left/v.span*100):(v.ph==='judge'?Math.max(0,v.left/v.span*100):0))+'%';
   }
+  renderRules(v);
   sbRefresh2(v);
+}
+function renderRules(v){
+  var r=$('#zrules');if(!r)return;var on=v.ph==='lobby';r.hidden=!on;
+  if(on)$('#zstage').hidden=true;
+  if(!on||r.getAttribute('data-k')===JSON.stringify([v.rl,v.ts,v.pl]))return;
+  r.setAttribute('data-k',JSON.stringify([v.rl,v.ts,v.pl]));r.textContent='';
+  var pl=(v.pl||[]).join(' → ');
+  var rows=[
+    ['확대된 제품 사진이 나옵니다','처음엔 아주 작은 일부분만 보이고, '+(v.ts||5)+'초마다 힌트가 열리며 사진이 점점 넓어집니다 (총 '+(v.hn||5)+'단계)'],
+    ['아는 제품이면 휴대폰 "정답 도전" 버튼을 가장 먼저 누르세요','가장 먼저 버튼을 누른 사람에게 정답을 말할 기회가 주어집니다'],
+    ['정답은 휴대폰에 입력하지 않고 "말로" 외치세요','큰 소리로 제품명을 말하면 진행자가 정답 여부를 판정합니다'],
+    ['빠를수록 높은 점수! ('+pl+'점)','맞히면 힌트 단계에 따른 점수를 우리 조가 얻고, 점수는 조별로 누적됩니다'],
+    ['문제당 한 조에 기회는 딱 한 번!','도전해서 틀리면 우리 조는 그 문제에서 더 이상 정답을 말할 수 없어요. 다른 조는 계속 도전할 수 있습니다'+(v.rl?' (단, 마지막 힌트에서는 틀린 조도 다시 도전 가능)':'')]
+  ];
+  rows.forEach(function(x,i){var d=document.createElement('div');d.className='rl'+(i===4?' warn':'');var b=document.createElement('b');b.textContent=i+1;var t=document.createElement('div');t.appendChild(document.createTextNode(x[0]));var sm=document.createElement('small');sm.textContent=x[1];t.appendChild(sm);d.appendChild(b);d.appendChild(t);r.appendChild(d)});
 }
 function sbOthers(v){return window.LKS&&room?LKS.others(room,'zoom',v.teams.map(function(t){return t.n})):v.teams.map(function(){return 0})}
 function sbRefresh2(v){var k=JSON.stringify([v.teams,sbOthers(v),v.buzz?v.buzz.t:'',v.ph==='play']);if(applyView.k!==k){applyView.k=k;renderSb(v)}}
@@ -263,8 +288,11 @@ room=(location.hash||'').replace('#','').trim();
 function bcOpen(){if(bc||!room)return;try{bc=new BroadcastChannel('lkzm-scr-'+room)}catch(e){}}
 if(SCR){
   bcOpen();
-  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;V=m.v;applyView(V)};
-  var hl=function(){if(!V&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
+  var lead={hid:'',act:0};
+  if(bc)bc.onmessage=function(e){var m=e.data;if(!m||m.t!=='snap')return;
+    /* 같은 방의 진행 창이 여러 개 열려 있으면 가장 최근에 조작한 창의 화면만 따른다 */
+    if(m.hid!==lead.hid&&(m.act||0)<lead.act)return;lead={hid:m.hid||'',act:m.act||0};V=m.v;applyView(V)};
+  var hl=function(){if(bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,3000);
   $('#zqn').textContent='🔍 27년의 히트상품! 나야나!';$('#zimg').style.visibility='hidden';$('#tbar').hidden=true;
 }else{
   $('#timeIn').value=S.timeSec;$('#p0').value=S.p0;$('#pstep').value=S.pstep;$('#relast').checked=!!S.relast;$('#showAns').checked=!!S.showAns;$('#ansTx').value=S.ansTx;
@@ -290,8 +318,19 @@ if(SCR){
   function begin(){
     if(!room)return;bcOpen();
     if(!net)net=Net.open(room,function(t,o){if(t==='g/zoom/buzz')onBuzz(o)},function(s){var e=$('#netSt');e.textContent=s==='on'?'연결됨':(s==='lib'?'통신 라이브러리 오류':'연결 중...');if(s==='on'&&G)publish()});
-    if(bc)bc.onmessage=function(e){if(e.data&&e.data.t==='hello'&&G)publish()};
+    if(bc)bc.onmessage=function(e){var m=e.data;if(!m)return;
+      if(m.t==='hello'&&G&&!passive){V=viewOut();postSnap()}
+      /* 다른 창이 더 최근에 조작되었다면 이 창은 대기 상태로 두어 진행 화면이 뒤섞이지 않게 한다 */
+      if(m.t==='snap'&&m.hid&&m.hid!==HID&&(m.act||0)>ACT)setPassive(true)};
   }
+  var pb=document.createElement('div');pb.id='passBan';pb.hidden=true;pb.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#ff4d6d;color:#fff;font:700 15px sans-serif;text-align:center;padding:10px 12px';pb.textContent='⚠️ 다른 창에서 이 게임을 진행 중이라 이 창은 대기 상태입니다. 이 창에서 진행하려면 아무 버튼이나 누르세요.';document.body.appendChild(pb);
+  function setPassive(on){if(passive===on)return;passive=on;pb.hidden=!on}
+  function takeOver(){
+    ACT=Date.now();if(!passive)return;
+    try{var sg=JSON.parse(localStorage.getItem('zm.g.'+room)||'null');if(sg&&sg.sc&&teams&&sg.sc.length===teams.order.length){if(sg.phase==='play'||sg.phase==='judge')sg.paused=true;G=sg}}catch(e){}
+    setPassive(false);publish();
+  }
+  document.addEventListener('pointerdown',takeOver,true);document.addEventListener('keydown',takeOver,true);
   begin();
   try{parent.postMessage({t:'game-ready',id:'zoom'},'*')}catch(e){}
   var m0=$('#zqn');m0.textContent='조편성을 마치면 시작할 수 있습니다';$('#zimg').style.visibility='hidden';$('#tbar').hidden=true;

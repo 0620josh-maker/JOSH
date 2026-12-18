@@ -60,7 +60,9 @@ function render(){
   root.appendChild(el('div','nm','🔍 27년의 히트상품! 나야나!'+(name?' · '+name:'')+(tn?' · '+tn:'')));
   if(!st){root.appendChild(el('div','card msg','진행자가 시작하기를 기다리는 중입니다.'));return}
   var ph=st.ph;
-  if(ph==='lobby'){root.appendChild(el('div','card msg','곧 시작합니다. 큰 화면을 보세요!'));score();return}
+  if(ph==='lobby'){var lc=el('div','card');lc.appendChild(el('div','msg','게임 방법'));
+    ['확대된 제품 사진이 '+(st.ts||5)+'초마다 점점 넓어져요.','아는 제품이면 "정답 도전" 버튼을 가장 먼저 누르세요. 가장 먼저 누른 사람에게 기회가 가요.','정답은 휴대폰에 입력하지 않고 큰 소리로 말로 외치세요. 진행자가 판정합니다.','빠를수록 높은 점수! ('+(st.pl||[]).join(' → ')+'점)','문제당 한 조에 기회는 딱 한 번! 틀리면 우리 조는 그 문제에서 더 이상 도전할 수 없어요.'].forEach(function(t,i){var p=el('p','sub',(i+1)+'. '+t);p.style.cssText='font-size:15px;line-height:1.5;margin:8px 0';lc.appendChild(p)});
+    root.appendChild(lc);root.appendChild(el('div','card msg','곧 시작합니다. 큰 화면을 보세요!'));score();return}
   if(ph==='final'){root.appendChild(el('div','card msg','최종 순위'));score();return}
   var c=el('div','card');c.appendChild(el('div','nm','문제 '+(st.ri+1)+' / '+st.rn));
   if(ph==='play'||ph==='judge'){c.appendChild(el('p','pts',st.pts+'점'));var d=el('div','dots');for(var i=0;i<st.hn;i++){d.appendChild(i===st.hi?el('b','','●'):document.createTextNode(i<st.hi?'●':'○'))}c.appendChild(d)}
