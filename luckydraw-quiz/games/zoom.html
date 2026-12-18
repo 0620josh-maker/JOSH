@@ -23,9 +23,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sbrow .nm small{display:block;font:400 11px var(--body);color:var(--muted);margin-top:-2px}
 #zrules{text-align:left;width:min(96%,980px);margin:0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);padding:0 2%}
 #zrules .rl{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:clamp(8px,1.4vh,14px) 18px}
-#zrules .rl b{flex:none;width:clamp(28px,3vw,42px);height:clamp(28px,3vw,42px);border-radius:50%;background:var(--gold);color:#2b1c00;display:grid;place-items:center;font:400 clamp(16px,1.8vw,26px) var(--display)}
-#zrules .rl div{text-align:left;font-weight:700;font-size:clamp(15px,1.75vw,26px);line-height:1.35}
-#zrules .rl small{display:block;font-weight:500;font-size:.72em;color:var(--muted);margin-top:2px}
+#zrules .rl b{flex:none;width:clamp(26px,2.4vw,34px);height:clamp(26px,2.4vw,34px);border-radius:50%;background:var(--gold);color:#2b1c00;display:grid;place-items:center;font:400 clamp(15px,1.4vw,20px) var(--display)}
+#zrules .rl div{text-align:left;font-weight:700;font-size:clamp(14px,1.45vw,21px);line-height:1.35}
+#zrules .rl small{display:none}#zrules[hidden]{display:none!important}
 #zrules .rl.warn{border-color:var(--pink);background:rgba(255,61,127,.12)}#zrules .rl.warn b{background:var(--pink);color:#fff}
 #sb .sub{margin:-6px 0 10px;font-size:12px;color:var(--muted)}
 .sbrow.lock .nm{color:var(--muted);text-decoration:line-through}
@@ -244,11 +244,11 @@ function renderRules(v){
   r.setAttribute('data-k',JSON.stringify([v.rl,v.ts,v.pl]));r.textContent='';
   var pl=(v.pl||[]).join(' → ');
   var rows=[
-    ['확대된 제품 사진이 나옵니다','처음엔 아주 작은 일부분만 보이고, '+(v.ts||5)+'초마다 힌트가 열리며 사진이 점점 넓어집니다 (총 '+(v.hn||5)+'단계)'],
-    ['아는 제품이면 휴대폰 "정답 도전" 버튼을 가장 먼저 누르세요','가장 먼저 버튼을 누른 사람에게 정답을 말할 기회가 주어집니다'],
-    ['정답은 휴대폰에 입력하지 않고 "말로" 외치세요','큰 소리로 제품명을 말하면 진행자가 정답 여부를 판정합니다'],
+    ['확대된 사진이 '+(v.ts||5)+'초마다 점점 넓어집니다','처음엔 아주 작은 일부분만 보이고, '+(v.ts||5)+'초마다 힌트가 열리며 사진이 점점 넓어집니다 (총 '+(v.hn||5)+'단계)'],
+    ['휴대폰 "정답 도전"을 가장 먼저 누른 사람에게 기회!','가장 먼저 버튼을 누른 사람에게 정답을 말할 기회가 주어집니다'],
+    ['정답은 입력이 아니라 "말로" 외치세요','큰 소리로 제품명을 말하면 진행자가 정답 여부를 판정합니다'],
     ['빠를수록 높은 점수! ('+pl+'점)','맞히면 힌트 단계에 따른 점수를 우리 조가 얻고, 점수는 조별로 누적됩니다'],
-    ['문제당 한 조에 기회는 딱 한 번!','도전해서 틀리면 우리 조는 그 문제에서 더 이상 정답을 말할 수 없어요. 다른 조는 계속 도전할 수 있습니다'+(v.rl?' (단, 마지막 힌트에서는 틀린 조도 다시 도전 가능)':'')]
+    ['문제당 한 조에 기회는 딱 한 번! 틀리면 그 문제는 도전 불가','도전해서 틀리면 우리 조는 그 문제에서 더 이상 정답을 말할 수 없어요. 다른 조는 계속 도전할 수 있습니다'+(v.rl?' (단, 마지막 힌트에서는 틀린 조도 다시 도전 가능)':'')]
   ];
   rows.forEach(function(x,i){var d=document.createElement('div');d.className='rl'+(i===4?' warn':'');var b=document.createElement('b');b.textContent=i+1;var t=document.createElement('div');t.appendChild(document.createTextNode(x[0]));var sm=document.createElement('small');sm.textContent=x[1];t.appendChild(sm);d.appendChild(b);d.appendChild(t);r.appendChild(d)});
 }
