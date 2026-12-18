@@ -78,8 +78,8 @@ body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
 </div>
 <div id="paneSet" hidden>
 <h2>설정</h2>
-<div class="fld"><label for="qTx">시상 목록 (한 줄에 하나)</label><textarea id="qTx" spellcheck="false" style="min-height:300px"></textarea><p class="note">형식: 개인|상이름|설명 또는 팀|상이름|설명. 개인상이 먼저, 팀상이 나중에 진행됩니다. 투표는 본인·본인 조를 뺀 후보에게만 할 수 있습니다.</p></div>
-<div class="fld" style="margin-top:12px"><label for="candTx">후보 명단 (비우면 조편성 명단을 사용)</label><textarea id="candTx" spellcheck="false" placeholder="한 줄에 한 명"></textarea></div>
+<div class="fld"><label for="qTx">시상 목록 (한 줄에 하나)</label><textarea id="qTx" spellcheck="false" style="min-height:300px"></textarea><p class="note">형식: 개인|상이름|설명 또는 팀|상이름|설명. 개인상이 먼저, 팀상이 나중에 진행됩니다. 투표는 본인·본인 소속팀을 뺀 후보에게만 할 수 있습니다.</p></div>
+<div class="fld" style="margin-top:12px"><label for="candTx">후보 명단 (비우면 참가자 명단(휴직 제외)을 사용)</label><textarea id="candTx" spellcheck="false" placeholder="한 줄에 한 명"></textarea></div>
 <div class="fld" style="margin-top:12px"><label for="exTx">후보에서 제외할 사람 (한 줄에 한 명)</label><textarea id="exTx" spellcheck="false" style="min-height:70px"></textarea>
 <p class="note">제외한 사람은 투표할 수는 있지만 뽑히지는 않습니다(개인상 후보에만 적용).</p></div>
 <div class="row" style="margin-top:8px"><button class="btn gold" id="bSaveSet" type="button">설정 저장</button><button class="btn" id="bDefQ" type="button">기본 시상으로</button></div>
@@ -127,7 +127,7 @@ function groupsNow(){
   return gs.slice(0,3).map(function(g,i){return{r:i+1,c:g.c,names:g.names.slice(0,6)}});
 }
 function viewOut(){
-  var Q=qs(),cur=Q[G.qi]||{},v={v:1,tn:teamNames,title:TITLE,ph:G.final?'final':G.phase,qi:G.qi,qn:Q.length,q:cur.n||'',an:cur.n||'',ad:cur.d||'',ak:cur.k||'p',np:Q.filter(function(a){return a.k==='p'}).length,nt:Q.filter(function(a){return a.k==='t'}).length,n:Object.keys(G.votes).length};
+  var Q=qs(),cur=Q[G.qi]||{},v={v:1,tn:teamNames,tof:teamOf,title:TITLE,ph:G.final?'final':G.phase,qi:G.qi,qn:Q.length,q:cur.n||'',an:cur.n||'',ad:cur.d||'',ak:cur.k||'p',np:Q.filter(function(a){return a.k==='p'}).length,nt:Q.filter(function(a){return a.k==='t'}).length,n:Object.keys(G.votes).length};
   if(G.phase==='result'&&!G.final){
     var gs=groupsNow(),show=gs.slice(Math.max(0,gs.length-G.step));
     v.groups=show;v.gmax=gs.length;v.step=G.step;
@@ -176,7 +176,7 @@ function stepReveal(){
 function renderSbA(v){
   var box=$('#sbList');if(!box)return;box.textContent='';
   var tn=(v&&v.tn)||teamNames||[];
-  if(!tn.length){box.appendChild(el('div','sub','조편성 후 표시됩니다'));return}
+  if(!tn.length){box.appendChild(el('div','sub','팀 정보가 없습니다'));return}
   var oth=window.LKS&&room?LKS.others(room,'award',tn):tn.map(function(){return 0});
   var idx=tn.map(function(n,i){return i}).sort(function(x,y){return oth[y]-oth[x]||x-y});
   var mx=Math.max(1,oth.reduce(function(m,x){return Math.max(m,x)},0));
@@ -192,9 +192,9 @@ function renderView(v,main){
   if(!v){main.appendChild(el('div','sub','진행자를 기다리는 중입니다'));return}
   if(v.ph==='lobby'){
     main.appendChild(el('div','ttl','🏆 '+v.title));
-    main.appendChild(el('div','sub','휴대폰으로 투표하세요 · 개인상 '+(v.np||0)+'개 → 팀상 '+(v.nt||0)+'개'));
-    main.appendChild(el('div','sub','본인과 본인 조에는 투표할 수 없어요'));
-    var gl=el('div','how');[['1','휴대폰 QR로 접속해 이름을 확인하세요'],['2','시상마다 상 이름과 설명이 나옵니다'],['3','후보 중 한 명(팀상은 한 팀)을 골라 투표하세요'],['4','투표 마감 후 3위부터 1위까지 공개합니다']].forEach(function(x){gl.appendChild(el('div','sub',x[0]+'. '+x[1]))});main.appendChild(gl);
+    main.appendChild(el('div','sub','휴대폰으로 투표할 수 있습니다!'));
+    main.appendChild(el('div','sub','개인상과 팀상이 있고, 본인과 소속팀에는 투표할 수 없어요'));
+    var gl=el('div','how');['시상마다 상 이름과 설명이 나옵니다','후보 중 한 명(팀상은 한 팀)을 골라 투표하세요','투표 마감 후 3위부터 1위까지 공개합니다','1위에게는 상품이 지급됩니다.'].forEach(function(x,i){gl.appendChild(el('div','sub',(i+1)+'. '+x))});main.appendChild(gl);
     return;
   }
   if(v.ph==='final'){
@@ -230,7 +230,7 @@ function render(){
   $('#bClose').disabled=ph!=='vote';
   $('#bStep').disabled=!(ph==='result'&&G.step<groupsNow().length);
   var cs=cands();
-  $('#info').textContent=(cs.length?'후보 '+cs.length+'명':'후보 명단이 없습니다. 조편성을 먼저 하거나 설정에서 입력하세요.')+(G.qi>=0?' · 시상 '+(G.qi+1)+' / '+Q.length:'');
+  $('#info').textContent=(cs.length?'후보 '+cs.length+'명':'후보 명단이 없습니다. 참가자 명단을 확인하세요.')+(G.qi>=0?' · 시상 '+(G.qi+1)+' / '+Q.length:'');
   var tl=$('#tally');tl.textContent='';
   var gs=[];var cnt={};Object.keys(G.votes).forEach(function(k){var p=G.votes[k];cnt[p]=(cnt[p]||0)+1});
   Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,'ko')}).slice(0,12).forEach(function(n){var d=el('div','');d.appendChild(el('span','',n));d.appendChild(el('b','',cnt[n]+'표'));tl.appendChild(d)});
@@ -256,8 +256,7 @@ if(SCR){
   window.addEventListener('message',function(e){
     var m=e.data;if(!m||m.t!=='hub')return;
     if(m.room&&!room){room=m.room}
-    if(Array.isArray(m.names)&&m.names.length){rosterNames=m.names.slice();if(G)publish()}
-    if(Array.isArray(m.teams)){var nm=[];m.teams.forEach(function(t){(t.m||[]).forEach(function(n){nm.push(n)})});hubNames=nm;teamNames=m.teams.map(function(t){return t.n});teamOf={};m.teams.forEach(function(t){(t.m||[]).forEach(function(n){teamOf[n]=t.n})});if(G)publish()}
+    if(Array.isArray(m.names)){rosterNames=m.names.slice();hubNames=[];teamOf=m.rteam||{};var seen={},tl=[];rosterNames.forEach(function(n){var t=teamOf[n];if(t&&!seen[t]){seen[t]=1;tl.push(t)}});teamNames=tl;if(G)publish()}
   });
   bcOpen();
   function begin(){
