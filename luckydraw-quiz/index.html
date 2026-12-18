@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>송년회 럭키드로우</title>
+<title>2026 CMO 송년회</title>
 <meta name="claude:search" content="송년회나 회식에서 경품 추첨을 영상처럼 연출해 주는 럭키드로우 프로그램. 최대 65명까지 참가자 이름과 경품을 입력하고 룰렛, 출근길 레이스, 구슬 배틀로얄(핀볼), 슬롯 중 하나를 골라 추첨하면 당첨자가 화려한 효과와 함께 발표된다. 어두운 무대 조명 분위기의 전체화면 쇼 화면이며 경품 추첨기, 랜덤 뽑기, 룰렛 돌리기라고도 부른다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -153,7 +153,7 @@ body:not(.aud) #audWait{display:none}
 #teamTag span:last-child{font-size:13px;color:var(--muted)}
 </style>
 <header id="top">
-<input id="title" aria-label="행사 제목" value="2026 송년회 럭키드로우" maxlength="40">
+<input id="title" aria-label="행사 제목" value="2026 CMO 송년회" maxlength="40">
 <div id="views" role="group" aria-label="화면"><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button></div>
 <button class="ghost primary" id="btnQr" type="button">📱 참가자 QR <span id="joinN"></span></button>
 <button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
@@ -340,8 +340,10 @@ var PAL=['#ff3d8d','#7c4dff','#18b8d6','#f2a900','#ff7a45','#2fbf71'];
 var SAMPLE_NAMES='김민준 이서연 박지호 최수아 정도윤 강하은 조예준 윤서윤 장시우 임지유 한지민 오세훈 서지안 신유나 권태양 황보라 송재현 안소율 홍길동 문채원 류준열 배수지 노승우 백지원 남궁민 유하린 천우진 구본길 마준서 설하윤'.split(' ').join('\n');
 var SAMPLE_PRIZES='스타벅스 기프티콘 x5\n에어프라이어 x2\n무선 이어폰 x1';
 var KEY='luckydraw.v1';
-var S={title:'2026 송년회 럭키드로우',names:SAMPLE_NAMES,prizes:SAMPLE_PRIZES,mode:'wheel',dup:false,sound:true,winners:[],absent:[],sel:-1,sample:true,view:'draw',wheelKind:'name',pzTotal:10,pzDone:0,pzLog:[],pz:[{n:'스타벅스 기프티콘',w:30,q:'10'},{n:'에어프라이어',w:5,q:'2'},{n:'무선 이어폰',w:2,q:'1'},{n:'간식 세트',w:40,q:''},{n:'다음 기회에',w:23,q:''}],rank:false,rankN:5,rankPrizes:'',teamN:8,teamSpeed:'normal',roster:SAMPLE_NAMES.split(/\s+/).filter(Boolean).map(function(n,i){return[n,['A팀','B팀','C팀','D팀'][i%4],'재직']}),hosts:[],rosterV:0};
+var S={title:'2026 CMO 송년회',names:SAMPLE_NAMES,prizes:SAMPLE_PRIZES,mode:'wheel',dup:false,sound:true,winners:[],absent:[],sel:-1,sample:true,view:'draw',wheelKind:'name',pzTotal:10,pzDone:0,pzLog:[],pz:[{n:'스타벅스 기프티콘',w:30,q:'10'},{n:'에어프라이어',w:5,q:'2'},{n:'무선 이어폰',w:2,q:'1'},{n:'간식 세트',w:40,q:''},{n:'다음 기회에',w:23,q:''}],rank:false,rankN:5,rankPrizes:'',teamN:8,teamSpeed:'normal',roster:SAMPLE_NAMES.split(/\s+/).filter(Boolean).map(function(n,i){return[n,['A팀','B팀','C팀','D팀'][i%4],'재직']}),hosts:[],rosterV:0};
 try{var raw=localStorage.getItem(KEY);if(raw){Object.assign(S,JSON.parse(raw))}}catch(e){}
+/* 행사 이름 변경: 예전 기본 제목으로 저장돼 있으면 새 이름으로 바꾼다 */
+if(S.title==='2026 '+'송년회 럭키드로우')S.title='2026 CMO 송년회';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ---------- randomness ---------- */
@@ -1077,7 +1079,7 @@ $('#tabGame').addEventListener('click',function(){tab('game')});
 $('#names').addEventListener('input',commitNames);
 $('#names').addEventListener('change',function(){commitNames();if(!T.run)renderTeam();toast('참가자 '+rawNames().length+'명(재직)을 럭키드로우·조편성에 모두 반영했습니다.')});
 $('#prizes').addEventListener('input',function(e){S.prizes=e.target.value;S.sel=-1;save();updateHud()});
-$('#title').addEventListener('input',function(e){S.title=e.target.value;save();document.title=S.title||'송년회 럭키드로우'});
+$('#title').addEventListener('input',function(e){S.title=e.target.value;save();document.title=S.title||'2026 CMO 송년회'});
 function syncWk(){$('#wkName').checked=S.wheelKind!=='prize';$('#wkPrize').checked=S.wheelKind==='prize';$('#pzBox').hidden=S.wheelKind!=='prize';renderPz();updateHud()}
 document.querySelectorAll('input[name="wk"]').forEach(function(r){r.addEventListener('change',function(){
   if(run)return;S.wheelKind=$('#wkPrize').checked?'prize':'name';
@@ -1494,7 +1496,7 @@ function showSaveInfo(){
   try{var r=localStorage.getItem(SAVEKEY);if(r){el.textContent='마지막 저장 '+fmtAt(JSON.parse(r).at)}else{el.textContent='아직 저장본 없음'}}catch(e){el.textContent=''}
 }
 function refreshAllUI(){
-  $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
+  $('#title').value=S.title;document.title=S.title||'2026 CMO 송년회';
   $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingoAuto').checked=!!S.bingoAuto;$('#bingoGap').value=S.bingoGap||4;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});
@@ -1638,8 +1640,8 @@ $('#fileRoster').addEventListener('change',function(e){
 });
 function start(data){
   showSaveInfo();
-  if(data&&typeof data.names==='string'&&data.names!==undefined){Object.assign(S,data)}
-  $('#title').value=S.title;document.title=S.title||'송년회 럭키드로우';
+  if(data&&typeof data.names==='string'&&data.names!==undefined){Object.assign(S,data);if(S.title==='2026 '+'송년회 럭키드로우')S.title='2026 CMO 송년회'}
+  $('#title').value=S.title;document.title=S.title||'2026 CMO 송년회';
   $('#names').value=rosterText();$('#prizes').value=S.prizes;$('#optDup').checked=!!S.dup;$('#optMulti').checked=!!S.multi;$('#optBingoAuto').checked=!!S.bingoAuto;$('#bingoGap').value=S.bingoGap||4;
   $('#btnSound').textContent=S.sound?'소리 켬':'소리 끔';$('#btnSound').setAttribute('aria-pressed',S.sound);
   document.querySelectorAll('#modes button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.mode===S.mode)});

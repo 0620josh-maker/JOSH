@@ -36,12 +36,12 @@ button.go:disabled{opacity:.4}
 var $=function(s){return document.querySelector(s)};
 var room=(location.hash||'').replace('#','').trim(),root=$('#root');
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-var pid='',name='',net=null,st=null,mine={},sel='',filter='',msg='';
+var pid='',name='',tn='',tm=[],net=null,st=null,mine={},sel='',filter='',msg='';
 try{pid=sessionStorage.getItem('aw.pid')||''}catch(e){}
 if(!pid){pid=Net.rid(10);try{sessionStorage.setItem('aw.pid',pid)}catch(e){}}
 window.addEventListener('message',function(e){
   var m=e.data;if(!m||m.t!=='me')return;
-  var ch=m.name!==name;name=m.name||'';if(m.pid)pid=m.pid;if(ch)render();
+  var ch=m.name!==name||(m.tn||'')!==tn;name=m.name||'';tn=m.tn||'';tm=m.tm||[];if(m.pid)pid=m.pid;if(ch)render();
 });
 try{parent.postMessage({t:'game-ready',id:'award'},'*')}catch(e){}
 if(!room){root.appendChild(el('div','card','방 정보가 없습니다.'));return}
@@ -52,7 +52,7 @@ net=Net.open(room,function(t,o){
     st=o;render();
   }else if(t==='g/award/to/'+pid&&o){
     if(o.ok){mine[o.qi]=o.pick;msg=''}
-    else msg=({self:'본인에게는 투표할 수 없습니다.',bad:'명단에 있는 이름을 골라 주세요.',closed:'투표가 마감되었습니다.',name:'이름 확인 후 다시 시도해 주세요.'})[o.why]||'투표하지 못했습니다.';
+    else msg=({self:'본인에게는 투표할 수 없습니다.',team:'본인 소속 조에는 투표할 수 없습니다.',bad:'명단에 있는 이름을 골라 주세요.',closed:'투표가 마감되었습니다.',name:'이름 확인 후 다시 시도해 주세요.'})[o.why]||'투표하지 못했습니다.';
     render();
   }
 },function(){});
@@ -65,24 +65,26 @@ function render(){
   if(st.ph==='lobby'){root.appendChild(el('div','card msg','곧 투표가 시작됩니다. 잠시만 기다려 주세요.'));return}
   if(st.ph==='final'){
     var c=el('div','card');c.appendChild(el('div','nm','올해의 CMO상 수상자'));
-    (st.done||[]).forEach(function(d){if(!d)return;var r=el('div','sum');r.appendChild(el('span','',d.q));r.appendChild(el('b','',d.names.join(', ')));c.appendChild(r)});
+    (st.done||[]).forEach(function(d){if(!d)return;var r=el('div','sum');r.appendChild(el('span','',(d.k==='t'?'👥 ':'🙋 ')+d.q));r.appendChild(el('b','',d.names.join(', ')));c.appendChild(r)});
     root.appendChild(c);return;
   }
   var c1=el('div','card');
-  c1.appendChild(el('div','nm','질문 '+(st.qi+1)+' / '+st.qn));c1.appendChild(el('div','q',st.q));
+  var isT=st.ak==='t';
+  c1.appendChild(el('div','nm',(isT?'👥 팀 시상':'🙋 개인 시상')+' · '+(st.qi+1)+' / '+st.qn));c1.appendChild(el('div','q',st.an||st.q));if(st.ad)c1.appendChild(el('div','nm',st.ad));
   if(st.ph==='vote'){
     var done=mine[st.qi];
     if(msg)c1.appendChild(el('div','msg no',msg));
-    if(done)c1.appendChild(el('div','msg ok','✅ '+done+'님에게 투표했습니다. 마감 전까지 바꿀 수 있어요.'));
-    var inp=document.createElement('input');inp.type='text';inp.id='f';inp.placeholder='이름을 검색하세요';inp.autocomplete='off';inp.value=filter;inp.setAttribute('aria-label','이름 검색');
+    if(done)c1.appendChild(el('div','msg ok','✅ '+done+(isT?' 팀':'님')+'에게 투표했습니다. 마감 전까지 바꿀 수 있어요.'));
+    if(isT)c1.appendChild(el('div','nm','본인 소속 조('+(tn||'-')+')에는 투표할 수 없어요.'));else c1.appendChild(el('div','nm','본인과 같은 조 사람에게는 투표할 수 없어요.'));
+    var inp=document.createElement('input');inp.type='text';inp.id='f';inp.placeholder='이름을 검색하세요';inp.hidden=isT;inp.autocomplete='off';inp.value=filter;inp.setAttribute('aria-label','이름 검색');
     c1.appendChild(inp);
     var box=el('div','list');c1.appendChild(box);
-    var go=el('button','go',sel?(sel+'님에게 투표하기'):'이름을 골라 주세요');go.type='button';go.disabled=!sel;
+    var go=el('button','go',sel?(sel+(isT?' 팀에 투표하기':'님에게 투표하기')):(isT?'팀을 골라 주세요':'이름을 골라 주세요'));go.type='button';go.disabled=!sel;
     function fill(){
       box.textContent='';
-      var f=filter.trim(),cs=(st.cands||[]).filter(function(n){return n!==name&&(!f||n.indexOf(f)>=0)});
-      if(!cs.length)box.appendChild(el('div','nm',st.cands&&st.cands.length?'검색 결과가 없습니다.':'후보 명단을 기다리는 중입니다.'));
-      cs.slice(0,60).forEach(function(n){var b=el('button','chip'+(n===sel?' sel':''),n);b.type='button';b.onclick=function(){sel=n;go.textContent=n+'님에게 투표하기';go.disabled=false;fill()};box.appendChild(b)});
+      var f=filter.trim(),base=isT?(st.tcands||[]):(st.cands||[]),cs=base.filter(function(n){return isT?n!==tn:(n!==name&&tm.indexOf(n)<0&&(!f||n.indexOf(f)>=0))});
+      if(!cs.length)box.appendChild(el('div','nm',(isT?(st.tcands&&st.tcands.length):(st.cands&&st.cands.length))?'선택할 수 있는 후보가 없습니다.':'후보 명단을 기다리는 중입니다.'));
+      cs.slice(0,60).forEach(function(n){var b=el('button','chip'+(n===sel?' sel':''),n);b.type='button';b.onclick=function(){sel=n;go.textContent=n+(isT?' 팀에 투표하기':'님에게 투표하기');go.disabled=false;fill()};box.appendChild(b)});
     }
     inp.oninput=function(){filter=inp.value;fill()};
     go.onclick=function(){if(!sel)return;go.disabled=true;go.textContent='투표 중...';net.pub('g/award/vote',{pid:pid,name:name,qi:st.qi,pick:sel},false,true)};
