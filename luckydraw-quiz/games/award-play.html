@@ -76,7 +76,7 @@ function render(){
     var done=mine[st.qi];
     if(msg)c1.appendChild(el('div','msg no',msg));
     if(done)c1.appendChild(el('div','msg ok','✅ '+done+(isT?' 팀':'님')+'에게 투표했습니다. 마감 전까지 바꿀 수 있어요.'));
-    if(isT)c1.appendChild(el('div','nm','본인 소속팀('+(tn||'-')+')에는 투표할 수 없어요.'));else c1.appendChild(el('div','nm','본인에게는 투표할 수 없어요.'));
+    if(isT)c1.appendChild(el('div','nm',tn?'본인 소속팀('+tn+')에는 투표할 수 없어요.':'소속팀이 없어 모든 팀에 투표할 수 있어요.'));else c1.appendChild(el('div','nm','본인에게는 투표할 수 없어요.'));
     var inp=document.createElement('input');inp.type='text';inp.id='f';inp.placeholder='이름을 검색하세요';inp.hidden=isT;inp.autocomplete='off';inp.value=filter;inp.setAttribute('aria-label','이름 검색');
     c1.appendChild(inp);
     var box=el('div','list');c1.appendChild(box);

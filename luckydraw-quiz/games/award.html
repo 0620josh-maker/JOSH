@@ -98,6 +98,8 @@ var TITLE='올해의 CMO상';
 var DEFA='개인|프로야근러상|올 한해 지박령처럼 사무실에 가장 오래 남아 있었던 사람은?\n개인|땡큐베리마치상|올 한해 가장 고마웠던 사람은?\n개인|수고했어올해도상|올 한해 온갖 억까를 당하며 고생을 제일 많이 했던 사람은?\n개인|친해지고싶어상|올 한해 친해지고 싶었지만 기회가 없어 새해에는 밥먹으면서 친해지고 싶은 사람은?\n개인|분위기메이커상|올 한해 밝은 에너지로 CMO에 해피바이러스를 가장 많이 전파한 사람은?\n팀|고난과역경상|대,내외적 어려운 상황으로 가장 고난과 역경속에서 고군분투한 팀은?\n팀|화기애애상|웃을일이 없는 삭막한 사무실에서도 화기애애한 팀 캐미를 보여주는 팀은?';
 var S={awTx:DEFA,candTx:'',exTx:''};
 try{var sv=JSON.parse(localStorage.getItem('aw.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
+/* 팀상 응답 후보에서 제외하는 소속: CMO, ~CMG, 마케팅커뮤니케이션부문 (해당 인원은 소속팀이 없는 것으로 보고 어느 팀에도 투표 가능) */
+function exDept(d){d=String(d||'').replace(/\s+/g,'');return d==='CMO'||/CMG$/.test(d)||d==='마케팅커뮤니케이션부문'}
 var G=null,net=null,room='',hubNames=[],rosterNames=[],teamNames=[],teamOf={},bc=null,V=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function lines(t){return String(t||'').split(/\n/).map(function(s){return s.trim()}).filter(Boolean)}
@@ -255,7 +257,7 @@ if(SCR){
   window.addEventListener('message',function(e){
     var m=e.data;if(!m||m.t!=='hub')return;
     if(m.room&&!room){room=m.room}
-    if(Array.isArray(m.names)){rosterNames=m.names.slice();hubNames=[];teamOf=m.rteam||{};var seen={},tl=[];rosterNames.forEach(function(n){var t=teamOf[n];if(t&&!seen[t]){seen[t]=1;tl.push(t)}});teamNames=tl;if(G)publish()}
+    if(Array.isArray(m.names)){rosterNames=m.names.slice();hubNames=[];teamOf={};var rt=m.rteam||{};Object.keys(rt).forEach(function(n){if(!exDept(rt[n]))teamOf[n]=rt[n]});var seen={},tl=[];rosterNames.forEach(function(n){var t=teamOf[n];if(t&&!seen[t]){seen[t]=1;tl.push(t)}});teamNames=tl;if(G)publish()}
   });
   bcOpen();
   function begin(){
