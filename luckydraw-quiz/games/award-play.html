@@ -63,7 +63,7 @@ function render(){
   root.textContent='';
   var head=el('div','nm','🏆 올해의 CMO상'+(name?' · '+name:''));root.appendChild(head);
   if(!st){root.appendChild(el('div','card msg','진행자가 시작하기를 기다리는 중입니다.'));return}
-  if(st.ph==='lobby'){root.appendChild(el('div','card msg','휴대폰으로 투표할 수 있습니다! 개인상과 팀상이 있고, 본인과 소속팀에는 투표할 수 없어요. 1위에게는 상품이 지급됩니다.'));return}
+  if(st.ph==='lobby'){root.appendChild(el('div','card msg','휴대폰으로 투표할 수 있습니다! 개인상과 팀상이 있고, 개인상은 본인에게, 팀상은 본인 소속팀에 투표할 수 없어요. 1위에게는 상품이 지급됩니다.'));return}
   if(st.ph==='final'){
     var c=el('div','card');c.appendChild(el('div','nm','올해의 CMO상 수상자'));
     (st.done||[]).forEach(function(d){if(!d)return;var r=el('div','sum');r.appendChild(el('span','',(d.k==='t'?'👥 ':'🙋 ')+d.q));r.appendChild(el('b','',d.names.join(', ')));c.appendChild(r)});
@@ -76,14 +76,14 @@ function render(){
     var done=mine[st.qi];
     if(msg)c1.appendChild(el('div','msg no',msg));
     if(done)c1.appendChild(el('div','msg ok','✅ '+done+(isT?' 팀':'님')+'에게 투표했습니다. 마감 전까지 바꿀 수 있어요.'));
-    if(isT)c1.appendChild(el('div','nm','본인 소속팀('+(tn||'-')+')에는 투표할 수 없어요.'));else c1.appendChild(el('div','nm','본인과 같은 팀 사람에게는 투표할 수 없어요.'));
+    if(isT)c1.appendChild(el('div','nm','본인 소속팀('+(tn||'-')+')에는 투표할 수 없어요.'));else c1.appendChild(el('div','nm','본인에게는 투표할 수 없어요.'));
     var inp=document.createElement('input');inp.type='text';inp.id='f';inp.placeholder='이름을 검색하세요';inp.hidden=isT;inp.autocomplete='off';inp.value=filter;inp.setAttribute('aria-label','이름 검색');
     c1.appendChild(inp);
     var box=el('div','list');c1.appendChild(box);
     var go=el('button','go',sel?(sel+(isT?' 팀에 투표하기':'님에게 투표하기')):(isT?'팀을 골라 주세요':'이름을 골라 주세요'));go.type='button';go.disabled=!sel;
     function fill(){
       box.textContent='';
-      var f=filter.trim(),base=isT?(st.tcands||[]):(st.cands||[]),cs=base.filter(function(n){return isT?n!==tn:(n!==name&&tm.indexOf(n)<0&&(!f||n.indexOf(f)>=0))});
+      var f=filter.trim(),base=isT?(st.tcands||[]):(st.cands||[]),cs=base.filter(function(n){return isT?n!==tn:(n!==name&&(!f||n.indexOf(f)>=0))});
       if(!cs.length)box.appendChild(el('div','nm',(isT?(st.tcands&&st.tcands.length):(st.cands&&st.cands.length))?'선택할 수 있는 후보가 없습니다.':(isT?'팀 명단이 없습니다. 진행자에게 알려주세요.':'후보 명단이 비어 있습니다. 화면을 새로고침해 주세요.')));
       cs.slice(0,60).forEach(function(n){var b=el('button','chip'+(n===sel?' sel':''),n);b.type='button';b.onclick=function(){sel=n;go.textContent=n+(isT?' 팀에 투표하기':'님에게 투표하기');go.disabled=false;fill()};box.appendChild(b)});
     }

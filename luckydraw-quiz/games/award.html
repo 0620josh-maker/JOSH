@@ -78,7 +78,7 @@ body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
 </div>
 <div id="paneSet" hidden>
 <h2>설정</h2>
-<div class="fld"><label for="qTx">시상 목록 (한 줄에 하나)</label><textarea id="qTx" spellcheck="false" style="min-height:300px"></textarea><p class="note">형식: 개인|상이름|설명 또는 팀|상이름|설명. 개인상이 먼저, 팀상이 나중에 진행됩니다. 투표는 본인·본인 소속팀을 뺀 후보에게만 할 수 있습니다.</p></div>
+<div class="fld"><label for="qTx">시상 목록 (한 줄에 하나)</label><textarea id="qTx" spellcheck="false" style="min-height:300px"></textarea><p class="note">형식: 개인|상이름|설명 또는 팀|상이름|설명. 개인상이 먼저, 팀상이 나중에 진행됩니다. 개인상은 본인만, 팀상은 본인 소속팀만 투표에서 제외됩니다.</p></div>
 <div class="fld" style="margin-top:12px"><label for="candTx">후보 명단 (비우면 참가자 명단(휴직 제외)을 사용)</label><textarea id="candTx" spellcheck="false" placeholder="한 줄에 한 명"></textarea></div>
 <div class="fld" style="margin-top:12px"><label for="exTx">후보에서 제외할 사람 (한 줄에 한 명)</label><textarea id="exTx" spellcheck="false" style="min-height:70px"></textarea>
 <p class="note">제외한 사람은 투표할 수는 있지만 뽑히지는 않습니다(개인상 후보에만 적용).</p></div>
@@ -154,7 +154,6 @@ function onVote(o){
   }else{
     if(cands().indexOf(pick)<0){rep({ok:false,why:'bad',qi:o.qi});return}
     if(pick===voter){rep({ok:false,why:'self',qi:o.qi});return}
-    if(myTeam&&teamOf[pick]===myTeam){rep({ok:false,why:'team',qi:o.qi});return}
   }
   G.votes[voter]=pick;rep({ok:true,pick:pick,qi:G.qi});publish();
 }
