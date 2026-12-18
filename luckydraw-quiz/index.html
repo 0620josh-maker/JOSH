@@ -57,6 +57,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bingoEnd .bc span b{color:#37ffb0;margin-right:8px}
 #bingoEnd .none{font:500 clamp(18px,2vw,30px) var(--body);color:var(--muted)}
 #bingoEnd[hidden]{display:none}
+#waitView{position:absolute;inset:0;z-index:35;container-type:size;color:#f4f1ff;background:radial-gradient(120% 90% at 20% 0%,#2a1a6b 0%,#120d38 55%,#0a0820 100%);padding:2.2cqw 2.6cqw;display:grid;grid-template-columns:1fr 27cqw;grid-template-rows:auto auto 1fr;gap:1.4cqw 2cqw;grid-template-areas:"head head" "seat seat" "lists qr";overflow:hidden;text-align:left;font-family:var(--body)}
+#waitView[hidden]{display:none}
+#waitView .wh{grid-area:head;display:flex;align-items:baseline;justify-content:space-between;gap:2cqw}
+#waitView .wh h1{margin:0;font:400 3.6cqw var(--display);color:#ffc93c;text-shadow:0 0 3cqw #ffc93c55}
+#waitView .wh p{margin:0;font-weight:700;font-size:1.5cqw;color:#bdb5ff}
+#waitView .ws{grid-area:seat;background:linear-gradient(90deg,#ff3d7f,#ff7a59);border-radius:999px;padding:.8cqw 2.2cqw;font-weight:800;font-size:1.9cqw;text-align:center;box-shadow:0 .5cqw 2cqw #ff3d7f55}
+#waitView .wl{grid-area:lists;display:grid;grid-template-columns:2.7fr 1fr;gap:1.4cqw;min-height:0}
+#waitView .wb{background:rgba(255,255,255,.06);border:1px solid #ffffff22;border-radius:1.2cqw;padding:1cqw 1.3cqw;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#waitView .wb h2{margin:0 0 .7cqw;font-size:1.6cqw;font-weight:800;color:#37ffb0;display:flex;justify-content:space-between}
+#waitView .wb h2 span{color:#bdb5ff;font-weight:700}
+#waitView .wn{display:grid;gap:.25cqw 1cqw;align-content:start;flex:1;min-height:0}
+#waitView .wn i{font-style:normal;font-weight:700;font-size:1.35cqw;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+#waitView .wn i.in{color:#37ffb0;opacity:1}#waitView .wn i.in::before{content:'✓ ';font-size:.8em}
+#waitView .wn i em{font-style:normal;font-size:.75em;color:#ffc93c;margin-right:.5cqw;font-weight:800}
+#waitView .wq{grid-area:qr;background:#fff;color:#1a1440;border-radius:1.6cqw;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.8cqw;min-height:0;box-shadow:0 1cqw 4cqw #0008}
+#waitView .wq .qr{width:20cqw;max-width:100%;aspect-ratio:1}#waitView .wq .qr svg{width:100%;height:100%;display:block}
+#waitView .wq b{font-size:1.75cqw;line-height:1.3}#waitView .wq small{font-size:1.1cqw;color:#5a5380;word-break:break-all}
+#waitView .wq .st{font-weight:800;font-size:1.3cqw;color:#fff;background:#6c4bff;border-radius:999px;padding:.4cqw 1.4cqw;margin-top:auto}
 #btnBingoEnd{font:700 16px var(--body)!important;color:#052b1c!important;background:#37ffb0!important;border:0!important;border-radius:999px!important;padding:12px 26px!important;cursor:pointer;margin-left:10px;opacity:1!important}
 #btnBingoEnd[hidden]{display:none}
 #poolTag{position:absolute;right:16px;top:14px;font-size:13px;color:var(--muted);background:rgba(12,9,40,.72);border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-variant-numeric:tabular-nums}
@@ -156,7 +174,7 @@ body:not(.aud) #audWait{display:none}
 #rankBox .lab2{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
 #rankBox input[type=number]{width:90px;background:#0d0b2c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit}
 #views{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-#views button{background:transparent;border:0;border-radius:999px;padding:6px 14px;color:var(--muted);font-weight:700}
+#views button{white-space:nowrap;background:transparent;border:0;border-radius:999px;padding:6px 12px;color:var(--muted);font-weight:700}
 #views button[aria-pressed="true"]{background:var(--gold);color:#2b1c00}
 #drawCtl,#teamCtl{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%}
 #drawCtl[hidden],#teamCtl[hidden],#prizeTag[hidden],#poolTag[hidden],#teamTag[hidden]{display:none}
@@ -171,7 +189,7 @@ body:not(.aud) #audWait{display:none}
 </style>
 <header id="top">
 <input id="title" aria-label="행사 제목" value="2026 CMO 송년회" maxlength="40">
-<div id="views" role="group" aria-label="화면"><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button></div>
+<div id="views" role="group" aria-label="화면"><button type="button" data-view="wait" aria-pressed="false">대기화면</button><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button></div>
 <button class="ghost primary" id="btnQr" type="button">📱 참가자 QR <span id="joinN"></span></button>
 <button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
 <button class="ghost" id="btnPres" type="button">발표 모드 (전체화면)</button>
@@ -187,6 +205,7 @@ body:not(.aud) #audWait{display:none}
 <div id="bingoDone" hidden><h4>🎉 빙고 완성 <span id="bdN"></span></h4><div class="bc" id="bdChips"></div></div>
 <div id="bingoList" hidden><h4>호명된 사람 <span id="blN"></span></h4><div class="bc" id="blChips"></div></div>
 <div id="bingoEnd" hidden></div>
+<div id="waitView" hidden></div>
 <div id="teamTag" hidden></div>
 <div id="gameView" hidden>
 <div id="gvList"><h2>CMO게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
@@ -1386,10 +1405,10 @@ function renderTeam(){
 var HID=Math.random().toString(36).slice(2,8),viewTs=0;
 function setView(v,init){
   if(run||(T.run&&!T.done&&!T.paused)){toast('진행 중에는 화면을 바꿀 수 없습니다.');return}
-  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game';
+  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game',wait=v==='wait';
   document.querySelectorAll('#views button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v)});
-  $('#drawCtl').hidden=team||game;$('#teamCtl').hidden=!team;
-  $('#prizeTag').hidden=team||game;$('#poolTag').hidden=team||game;$('#teamTag').hidden=!team;
+  $('#drawCtl').hidden=team||game||wait;$('#teamCtl').hidden=!team;
+  $('#prizeTag').hidden=team||game||wait;$('#poolTag').hidden=team||game||wait;$('#waitView').hidden=!wait;if(wait){hubOpen();renderWait()}$('#teamTag').hidden=!team;
   $('#gameView').hidden=!game;if(game)showGameView();
   if(team&&!T.done&&!HUB.qrSeen)setTimeout(showQr,0);pubHubSoon();
   $('#reveal').hidden=true;tab(team?'team':(game?'game':'set'));if(team)renderTeam();
@@ -1586,7 +1605,32 @@ function hubOpen(){
   setInterval(function(){pubHub()},5000);
 }
 function joinedNames(){var m={};Object.keys(HUB.players).forEach(function(p){m[HUB.players[p].name]=p});return m}
-function updateJoin(){
+function renderWait(){
+  var w=$('#waitView');if(!w||w.hidden)return;
+  var R=S.roster||[],jn=joinedNames();
+  var stf=R.filter(function(r){return r[2]==='재직'}),ops=R.filter(function(r){return r[2]==='사회'||r[2]==='진행'});
+  var key=JSON.stringify([S.title,stf.map(function(r){return r[0]}),ops.map(function(r){return r[0]+r[2]}),Object.keys(jn).filter(function(n){return stf.concat(ops).some(function(r){return r[0]===n})}).sort(),joinUrl(),!!QRSVG]);
+  if(w.getAttribute('data-k')===key)return;w.setAttribute('data-k',key);
+  w.textContent='';
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  var h=el('div','wh');h.appendChild(el('h1','',S.title||'2026 CMO 송년회'));h.appendChild(el('p','','환영합니다 · 잠시 후 행사가 시작됩니다'));w.appendChild(h);
+  w.appendChild(el('div','ws','🪑 자리는 아무 빈자리에 편안하게 앉아 주세요'));
+  var L=el('div','wl');
+  function box(title,rows,cols,role){
+    var b=el('div','wb');var hh=el('h2','',title);hh.appendChild(el('span','',rows.length+'명'));b.appendChild(hh);
+    var g=el('div','wn');g.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+    rows.forEach(function(r){var i=el('i','');if(jn[r[0]])i.className='in';if(role){i.appendChild(el('em','',r[2]))}i.appendChild(document.createTextNode(r[0]));g.appendChild(i)});
+    b.appendChild(g);return b}
+  L.appendChild(box('재직자',stf,stf.length>40?4:(stf.length>24?3:2),false));
+  var ob=box('사회 & 운영',ops,1,true);L.appendChild(ob);w.appendChild(L);
+  var q=el('div','wq');var qr=el('div','qr');
+  try{if(!QRSVG){var qq=qrcode(0,'M');qq.addData(joinUrl());qq.make();QRSVG=qq.createSvgTag({cellSize:6,margin:0,scalable:true})}qr.innerHTML=QRSVG}catch(e){qr.textContent='QR 생성 실패'}
+  q.appendChild(qr);q.appendChild(el('b','','📱 QR코드를 찍고\n실명을 입력해 입장하세요'));q.lastChild.style.whiteSpace='pre-line';
+  q.appendChild(el('small','',joinUrl().replace(/^https?:\/\//,'')));
+  var nj=Object.keys(jn).length;q.appendChild(el('div','st','현재 입장 '+nj+'명'));w.appendChild(q);
+}
+setInterval(function(){if(S.view==='wait')renderWait()},2000);
+function updateJoin(){renderWait();
   var n=Object.keys(joinedNames()).length;
   $('#joinN').textContent=HUB.net?('· '+n+'명'):'';
   var c=$('#qrCnt');if(c)c.textContent='참가 '+n+'명 · 통신 '+(HUB.st==='on'?'연결됨 ('+HUB.n+'/'+HUB.tot+')':(HUB.net?'연결 중...':'-'));
@@ -1609,7 +1653,7 @@ function pubHub(){
   if(!HUB.net)return;
   var roles={};(S.roster||[]).forEach(function(r){if(r[2]==='사회'||r[2]==='진행')roles[r[0]]=r[2]});
   var bg=S.mode==='slot',pr=bg?{name:'피플 빙고'}:(S.rank?{name:'등수 시상'}:curPrize());
-  var o={v:1,view:S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
+  var o={v:1,view:S.view==='wait'?'team':S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
     draw:{bingo:bg||undefined,bw:bg?bwList().map(function(w){return w.name}):undefined,bo:bg&&bingoOver||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();
