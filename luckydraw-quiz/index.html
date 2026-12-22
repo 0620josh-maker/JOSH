@@ -738,6 +738,7 @@ function pushBack(m,over){
   var vt=m.vx*tx+m.vy*ty;if(vt>0){m.vx-=vt*tx;m.vy-=vt*ty}
 }
 var MR=.3;
+var GATE_NAMES=['NPD허들','사업계획허들','취합허들'];function gname(j){return GATE_NAMES[j]||''}
 var marble={max:65,dur:Infinity,LT:84,DEL:.28,
   setup:function(p,wi,K){
     var N=Math.min(p.length,65),i,r,q;
@@ -788,7 +789,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
   closeGate:function(g,t){
     g.closed=true;g.closeT=t;beep(110,.6,'sawtooth',.08);
     var vic=this.alive.filter(function(m){return !m.passed[g.j]&&m.rho>=this.K},this);
-    vic.sort(function(a,b){return b.s-a.s});this.flash=1;this.shake=1;this.banner={txt:'관문 '+(g.j+1)+' 마감!  '+vic.length+'명 탈락',t:t};
+    vic.sort(function(a,b){return b.s-a.s});this.flash=1;this.shake=1;this.banner={txt:'관문 '+(g.j+1)+' '+gname(g.j)+' 마감!  '+vic.length+'명 탈락',t:t};
     vic.forEach(function(m,i){m.ghost=true;m.vx=0;m.vy=0;m.outT=t+i*.035});
   },
   step:function(h,t){
@@ -882,7 +883,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
       else{c.strokeStyle='#37ffb0';c.lineWidth=4;c.setLineDash([6,8]);c.beginPath();c.moveTo(0,-gh*sc);c.lineTo(0,gh*sc);c.stroke();c.setLineDash([])}
       c.fillStyle=g.closed?'#ff3d6e':'#37ffb0';c.beginPath();c.arc(0,-gh*sc,6,0,7);c.arc(0,gh*sc,6,0,7);c.fill();c.restore();
       var lx=X(gx),ly=Y(gy)-gh*sc-22;c.font='700 '+Math.max(12,sc*.5)+'px '+FONT;c.textAlign='center';
-      var lab='관문 '+(i+1)+'  통과 '+g.count+'/'+g.cap;var lw=c.measureText(lab).width+20;
+      var lab='관문 '+(i+1)+' · '+gname(i)+'  통과 '+g.count+'/'+g.cap;var lw=c.measureText(lab).width+20;
       c.fillStyle='rgba(12,9,40,.85)';c.fillRect(lx-lw/2,ly-14,lw,24);c.fillStyle=g.closed?'#ff8aa8':'#a8ffd9';c.fillText(lab,lx,ly+4);
     }
     for(i=0;i<this.pads.length;i++){
@@ -919,7 +920,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
       fl_.forEach(function(f,k){var yy=84+k*26,lbl=f.rank+'등  '+f.name,w=c.measureText(lbl).width+22;c.fillStyle='rgba(12,9,40,.85)';c.fillRect(16,yy-12,w,24);c.fillStyle=f.rank===1?'#ffc93c':'#fff';c.fillText(lbl,27,yy)});
     }
     var cg=null,cn=0;for(i=0;i<this.gates.length;i++){if(!this.gates[i].closed){cg=this.gates[i];cn=i+1;break}}
-    var hud='남은 구슬 '+this.alive.length+' / '+this.ms.length+(cg?'   다음 관문 '+cn+' 통과 '+cg.count+'/'+cg.cap:'   결승선까지 질주!')+'   TOP '+this.K;
+    var hud='남은 구슬 '+this.alive.length+' / '+this.ms.length+(cg?'   다음 관문 '+cn+' '+gname(cn-1)+' 통과 '+cg.count+'/'+cg.cap:'   결승선까지 질주!')+'   TOP '+this.K;
     c.font='700 '+Math.max(13,Math.min(18,W*.018))+'px '+FONT;c.textAlign='center';c.textBaseline='middle';
     var hw_=c.measureText(hud).width+34;c.fillStyle='rgba(12,9,40,.85)';c.strokeStyle='#2f2b6e';c.lineWidth=1;c.fillRect(W/2-hw_/2,H-44,hw_,30);c.strokeRect(W/2-hw_/2,H-44,hw_,30);c.fillStyle='#fff';c.fillText(hud,W/2,H-29);
     if(t!==null&&this.open&&W>720){
@@ -931,7 +932,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
     if(this.flash>.02){c.fillStyle='rgba(255,50,100,'+this.flash*.3+')';c.fillRect(0,0,W,H);this.flash*=.9}
     if(this.banner&&this.st-this.banner.t<1.8){
       var ba=Math.min(1,(1.8-(this.st-this.banner.t))/.6);c.globalAlpha=ba;c.textAlign='center';c.textBaseline='middle';
-      c.font='400 '+Math.min(H*.11,W*.07)+'px '+DFONT;c.fillStyle='#ff5c8a';c.shadowColor='rgba(255,60,110,.8)';c.shadowBlur=30;c.fillText(this.banner.txt,W/2,H*.3);c.shadowBlur=0;c.globalAlpha=1;
+      var bfs=Math.min(H*.11,W*.07);c.font='400 '+bfs+'px '+DFONT;var bw=c.measureText(this.banner.txt).width;if(bw>W*.92){bfs*=W*.92/bw;c.font='400 '+bfs+'px '+DFONT}c.fillStyle='#ff5c8a';c.shadowColor='rgba(255,60,110,.8)';c.shadowBlur=30;c.fillText(this.banner.txt,W/2,H*.3);c.shadowBlur=0;c.globalAlpha=1;
     }
     if(this.ts_<.8&&t!==null){c.textAlign='center';c.textBaseline='middle';c.font='400 '+Math.min(H*.09,W*.06)+'px '+DFONT;c.fillStyle='rgba(255,201,60,'+(.5+.5*Math.sin(ts/120))+')';c.fillText('결승선 직전!',W/2,H*.2)}
     if(t!==null){
