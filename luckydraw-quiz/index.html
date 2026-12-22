@@ -24,8 +24,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 <section id="main">
 <style>
 #main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
-#top{display:flex;align-items:center;gap:12px;padding:12px 20px 8px}
-#title{flex:1;min-width:0;font:400 28px/1.2 var(--display);letter-spacing:.02em;color:var(--gold);background:transparent;border:0;border-bottom:1px dashed transparent;padding:2px 0}
+#top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 20px 8px}#top .ghost,#top a.ghost{white-space:nowrap}
+#title{flex:1 1 300px;min-width:240px;font:400 28px/1.2 var(--display);letter-spacing:.02em;color:var(--gold);background:transparent;border:0;border-bottom:1px dashed transparent;padding:2px 0}
 #title:hover,#title:focus{border-bottom-color:var(--line)}
 .ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--muted)}
 .ghost:hover{color:var(--ink);border-color:var(--muted)}
@@ -1007,7 +1007,7 @@ slot.explain=function(){
   var rows=[['①','빙고판 칸마다 적힌 특징에 맞는 사람을 찾아요','예) 안경 쓴 사람 · 막내 · 고양이 집사 · 이번 주 야근한 사람'],
             ['②','해당하는 사람에게 이름을 받아 칸에 적어요','한 사람은 한 칸에만! 다른 조·다른 팀 사람과 최대한 많이 이야기해 보세요'],
             ['③','큰 화면에 이름이 나오면 내 빙고판에서 체크!','이름이 불릴 때마다 빠르게 이어집니다'],
-            ['④','가로·세로·대각선 한 줄이 완성되면 "빙고!"를 외쳐요','먼저 외친 사람이 승자!']];
+            ['④','한 줄(가로·세로·대각선)이 완성되면 휴대폰의 "빙고" 버튼을 눌러요','큰 화면에 누른 순서대로 이름이 쌓여요 · 먼저 누른 사람이 승자!']];
   var y=py0+ph*.28,gap=ph*.16,fs=Math.min(ph*.065,pw*.036);
   rows.forEach(function(r,i){
     var cy=y+i*gap;
