@@ -135,12 +135,6 @@ details summary{cursor:pointer}
 #linkBox{width:100%;background:#0d0b2c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12px}
 #audWait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink);font:400 clamp(20px,3vw,34px)/1.5 var(--display);background:rgba(7,5,26,.82);z-index:6;padding:24px}
 #audWait[hidden]{display:none}
-#presVideo{display:none;position:fixed;top:12px;right:196px;z-index:20;opacity:.35}
-#presVideo:hover,#presVideo:focus-visible{opacity:1}
-body.pres #presVideo{display:block}
-#videoView{position:absolute;inset:0;z-index:4;background:#000;display:flex;align-items:center;justify-content:center}
-#videoView[hidden]{display:none}
-#vPlayer{width:100%;height:100%;background:#000;object-fit:contain}
 #presExit{display:none;position:fixed;top:12px;right:12px;z-index:20;opacity:.35}
 #presExit:hover,#presExit:focus-visible{opacity:1}
 body.pres #presExit{display:block}
@@ -195,11 +189,12 @@ body:not(.aud) #audWait{display:none}
 </style>
 <header id="top">
 <input id="title" aria-label="행사 제목" value="2026 CMO 송년회" maxlength="40">
-<div id="views" role="group" aria-label="화면"><button type="button" data-view="wait" aria-pressed="false">대기화면</button><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button><button type="button" data-view="video" aria-pressed="false">🎬 영상</button></div>
+<div id="views" role="group" aria-label="화면"><button type="button" data-view="wait" aria-pressed="false">대기화면</button><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button></div>
 <button class="ghost primary" id="btnQr" type="button">📱 참가자 QR <span id="joinN"></span></button>
 <button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
 <button class="ghost" id="btnPres" type="button">발표 모드 (전체화면)</button>
 <button class="ghost" id="btnSound" type="button" aria-pressed="true">소리 켬</button>
+<button class="ghost" id="btnBgm" type="button" aria-pressed="true" title="인물빙고 설명 화면의 배경음악" hidden>🎄 BGM 켬</button>
 <button class="ghost" id="btnFs" type="button">전체화면</button>
 </header>
 <div id="stagePH" hidden><div id="mirrorBox"><div id="mirrorHost"></div></div><div id="phNote"><span>🖥 발표 화면이 별도 창에서 송출 중</span><label><input type="checkbox" id="phQr"> QR 항상 표시</label><button type="button" class="btn2" id="phFocus">창 앞으로</button><button type="button" class="btn2 warn" id="phClose">닫기</button><div id="phToast"></div></div><div id="phRv"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button></div></div>
@@ -213,7 +208,6 @@ body:not(.aud) #audWait{display:none}
 <div id="bingoEnd" hidden></div>
 <div id="waitView" hidden></div>
 <div id="teamTag" hidden></div>
-<div id="videoView" hidden><video id="vPlayer" controls playsinline preload="none"></video></div>
 <div id="gameView" hidden>
 <div id="gvList"><h2>CMO게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
 <div id="gvRun" hidden><button type="button" class="btn2" id="gvBack">← 게임 목록</button><iframe id="gvFrame" title="CMO게임"></iframe></div>
@@ -245,7 +239,6 @@ body:not(.aud) #audWait{display:none}
 </div>
 </footer>
 </section>
-<button class="ghost" id="presVideo" type="button">🎬 영상 보기 (V)</button>
 <button class="ghost" id="presExit" type="button">발표 모드 끝내기 (Esc)</button>
 
 <aside id="panel">
@@ -454,6 +447,95 @@ function beep(f,d,type,v,when){
   o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(v||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+(d||.08));
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+(d||.08)+.03)}catch(e){}
 }
+
+/* ---------- 인물빙고 설명 화면 배경음악 (캐럴 메들리, 직접 합성: 외부 파일 없음) ---------- */
+var BGM=(function(){
+  var NN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  function fr(n){var m=12*(parseInt(n[1],10)+1)+NN[n[0]];return 440*Math.pow(2,(m-69)/12)}
+  function parse(str){return str.trim().split(/\s+/).map(function(t){var a=t.split(':');return{f:a[0]==='R'?0:fr(a[0]),n:a[0],d:+a[1]}})}
+  var JBA='E4:2 E4:2 E4:4 E4:2 E4:2 E4:4 E4:2 G4:2 C4:3 D4:1 E4:8 F4:2 F4:2 F4:3 F4:1 F4:2 E4:2 E4:2 E4:1 E4:1 E4:2 D4:2 D4:2 E4:2 D4:4 G4:4';
+  var JBB='E4:2 E4:2 E4:4 E4:2 E4:2 E4:4 E4:2 G4:2 C4:3 D4:1 E4:8 F4:2 F4:2 F4:3 F4:1 F4:2 E4:2 E4:2 E4:2 G4:2 G4:2 F4:2 D4:2 C4:8';
+  var WW='G4:2 C5:2 C5:1 D5:1 C5:1 B4:1 A4:2 A4:2 A4:2 D5:2 D5:1 E5:1 D5:1 C5:1 B4:2 G4:2 G4:2 E5:2 E5:1 F5:1 E5:1 D5:1 C5:2 A4:2 G4:1 G4:1 A4:2 D5:2 B4:2 C5:6';
+  var DK='C5:3 B4:1 A4:2 G4:2 F4:2 G4:2 A4:2 F4:2 G4:1 A4:1 B4:1 G4:1 A4:3 G4:1 F4:2 E4:2 D4:2 G4:2 C5:8';
+  var SN='G4:3 A4:1 G4:2 E4:6 G4:3 A4:1 G4:2 E4:6 D5:4 D5:2 B4:6 C5:4 C5:2 G4:6 A4:4 A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 A4:4 A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 D5:4 D5:2 F5:3 D5:1 B4:2 C5:6 E5:3 C5:1 G4:2 E4:3 F4:1 D4:2 C4:6';
+  /* [악보, 한 박(8분음표)의 길이(초), 한 마디 길이(8분음표 수), 썰매방울 사용] */
+  var SEG=[[JBA+' '+JBB,.225,8,1],[WW,.25,6,1],[SN,.46,6,0],[DK+' '+DK,.26,8,1],[WW,.25,6,1],[JBA+' '+JBB,.225,8,1]];
+  var CH={C:['C',['C3','E3','G3']],F:['F',['F3','A3','C4']],G:['G',['G3','B3','D4']]};
+  var CM={C:[0,4,7],F:[5,9,0],G:[7,11,2]};
+  function chordFor(notes){var best='C',bs=-1;['C','G','F'].forEach(function(k){var sc=0;notes.forEach(function(n){var pc=NN[n[0]];if(CM[k].indexOf(pc)>=0)sc+=n.d||1});if(sc>bs){bs=sc;best=k}});return best}
+  var ev=[],total=0;
+  (function build(){
+    var t=0;
+    SEG.forEach(function(sg){
+      var notes=parse(sg[0]),u=sg[1],bar=sg[2],shk=sg[3],pos=0,bars={};
+      /* 첫 음이 못갖춘마디(1박)인 곡은 마디 경계를 그만큼 밀어 준다 */
+      var off=(notes[0].d<bar&&sg[0].indexOf('G4:2 C5')===0)?2:0;
+      notes.forEach(function(n){
+        var at=t+pos*u;
+        if(n.f)ev.push({t:at,k:'m',f:n.f,d:Math.max(.35,n.d*u*1.05)});
+        var b=Math.floor((pos+bar-off)/bar);(bars[b]=bars[b]||[]).push({n:n.n,d:n.d,p:pos});
+        pos+=n.d;
+      });
+      var tot=pos;
+      Object.keys(bars).forEach(function(b){
+        var arr=bars[b],k=chordFor(arr),st=arr[0].p,c=CH[k],bt=t+st*u,len=Math.min(bar,tot-st)*u;
+        ev.push({t:bt,k:'b',f:fr(c[0]+'2'),d:len*.5});
+        if(bar===8)ev.push({t:bt+len*.5,k:'b',f:fr(c[0]+'2')*1.5,d:len*.4});
+        c[1].forEach(function(nn){ev.push({t:bt,k:'p',f:fr(nn),d:len*.98})});
+      });
+      if(shk)for(var i=0;i<tot;i++)ev.push({t:t+i*u,k:'s',v:(i%2===0?1:.55)});
+      t+=tot*u;
+    });
+    total=t+2.5;
+  })();
+  ev.sort(function(a,b){return a.t-b.t});
+  var g=null,vol=.5,timer=0,t0=0,idx=0,loopN=0,playing=false,noiseBuf=null;
+  function setup(){
+    if(!AC)return false;
+    if(!g){g=AC.createGain();g.gain.value=0;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;g.connect(lp);lp.connect(AC.destination);
+      var n=AC.sampleRate*.25,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;noiseBuf=b}
+    return true}
+  function tone(f,at,d,type,v,att){
+    var o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.value=f;
+    e.gain.setValueAtTime(.0001,at);e.gain.exponentialRampToValueAtTime(v,at+(att||.01));e.gain.exponentialRampToValueAtTime(.0001,at+d);
+    o.connect(e);e.connect(g);o.start(at);o.stop(at+d+.05)}
+  function play(e,at){
+    if(e.k==='m'){tone(e.f,at,e.d*1.6,'sine',.20,.008);tone(e.f*2,at,e.d*.9,'sine',.07,.006);tone(e.f*3.01,at,.25,'sine',.025,.004)}
+    else if(e.k==='b'){tone(e.f,at,Math.max(.4,e.d),'triangle',.16,.03)}
+    else if(e.k==='p'){tone(e.f,at,Math.max(.6,e.d),'sine',.035,Math.min(.25,e.d*.3))}
+    else if(e.k==='s'){var s=AC.createBufferSource(),f=AC.createBiquadFilter(),e2=AC.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=7600;f.Q.value=1.4;
+      e2.gain.setValueAtTime(.0001,at);e2.gain.exponentialRampToValueAtTime(.045*e.v,at+.006);e2.gain.exponentialRampToValueAtTime(.0001,at+.11);s.connect(f);f.connect(e2);e2.connect(g);s.start(at);s.stop(at+.15)}
+  }
+  function pump(){
+    if(!playing||!AC)return;
+    var now=AC.currentTime,rel=now-t0;
+    while(true){
+      if(idx>=ev.length){ if(rel>=total){t0+=total;idx=0;loopN++;rel=now-t0;continue} break}
+      var e=ev[idx];if(e.t>rel+1.2)break;
+      play(e,Math.max(now,t0+e.t));idx++;
+    }
+  }
+  return{
+    on:function(){return playing},
+    setVol:function(v){vol=v;if(g&&playing)g.gain.setTargetAtTime(vol*.9,AC.currentTime,.1)},
+    start:function(){
+      if(playing)return;ensureAudio();if(!setup()||AC.state!=='running')return;
+      playing=true;t0=AC.currentTime+.4;idx=0;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(vol*.9,AC.currentTime+2.5);
+      pump();timer=setInterval(pump,300)},
+    stop:function(){
+      if(!playing)return;playing=false;clearInterval(timer);
+      try{g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(g.gain.value,AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+1)}catch(e){}
+      /* 이미 예약된 음은 페이드아웃과 함께 잦아든다 */
+    }
+  };
+})();
+window.__BGM=BGM;
+function bgmWanted(){return S.sound&&S.bgm!==false&&S.mode==='slot'&&(S.view==='draw'||!S.view)&&!run&&typeof slot!=='undefined'&&!slot.held}
+setInterval(function(){
+  try{var w=bgmWanted();if(w&&!BGM.on())BGM.start();else if(!w&&BGM.on())BGM.stop()}catch(e){}
+  var b=$('#btnBgm');if(b)b.hidden=!(S.mode==='slot')
+},500);
+
 function tick(){beep(850+Math.random()*250,.04,'triangle',.07)}
 function fanfare(){[523,659,784,1047,784,1047,1319].forEach(function(f,i){beep(f,.3,'sawtooth',.045,i*.13)});beep(262,.9,'triangle',.08,0)}
 function cdBeep(hi){beep(hi?988:494,hi?.35:.14,'square',.05)}
@@ -1080,7 +1162,7 @@ function drawFx(){
 
 /* main loop */
 function frame(ts){
-  if(S.view==='game'||S.view==='video'){drawBg(ts);requestAnimationFrame(frame);return}
+  if(S.view==='game'){drawBg(ts);requestAnimationFrame(frame);return}
   if(S.view==='team'){drawBg(ts);teamDraw(ts);drawFx();requestAnimationFrame(frame);return}
   var t=null;
   if(run&&run.scene){t=run.dur===Infinity?(ts-run.t0)/1000:Math.min((ts-run.t0)/1000,run.dur)}
@@ -1210,6 +1292,8 @@ document.querySelectorAll('#modes button').forEach(function(b){
   });
 });
 $('#btnDraw').addEventListener('click',startDraw);
+$('#btnBgm').addEventListener('click',function(){S.bgm=(S.bgm===false);save();var b=$('#btnBgm');b.textContent=S.bgm===false?'🎄 BGM 끔':'🎄 BGM 켬';b.setAttribute('aria-pressed',S.bgm!==false);ensureAudio();if(S.bgm===false)BGM.stop()});
+(function(){var b=$('#btnBgm');if(b&&S.bgm===false){b.textContent='🎄 BGM 끔';b.setAttribute('aria-pressed','false')}})();
 $('#btnSound').addEventListener('click',function(){
   S.sound=!S.sound;save();var b=$('#btnSound');b.textContent=S.sound?'소리 켬':'소리 끔';b.setAttribute('aria-pressed',S.sound);if(S.sound)ensureAudio();
 });
@@ -1224,8 +1308,7 @@ function onKey(e){
   if(e.key==='Escape'&&!$('#reveal').hidden){closeReveal();return}
   if(e.key==='Escape'&&document.body.classList.contains('pres')){setPresent(false);return}
   if(e.key==='Enter'&&!$('#reveal').hidden){closeReveal();return}
-  if(e.code==='Space'&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='BUTTON'&&tg!=='SELECT'){e.preventDefault();if(S.view==='team')teamToggle();else if(S.view!=='game'&&S.view!=='video')startDraw()}
-  if((e.key==='v'||e.key==='V')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT'){toggleVideo()}
+  if(e.code==='Space'&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='BUTTON'&&tg!=='SELECT'){e.preventDefault();if(S.view==='team')teamToggle();else if(S.view!=='game')startDraw()}
 }
 document.addEventListener('keydown',onKey);
 
@@ -1412,27 +1495,13 @@ function renderTeam(){
   $('#teamTag').appendChild(b);$('#teamTag').appendChild(sp);$('#teamTag').appendChild(pg);
 }
 var HID=Math.random().toString(36).slice(2,8),viewTs=0;
-/* ---------- 영상 탭: 같은 폴더의 video.mp4를 그대로 재생. 파일을 교체하고 video-version.txt만 바꾸면 자동 반영 ---------- */
-function videoUrl(cb){
-  var base='video.mp4';
-  try{fetch('video-version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){cb(base+'?v='+encodeURIComponent((t||'').trim()||'1'))}).catch(function(){cb(base)})}catch(e){cb(base)}
-}
-function showVideo(){
-  var v=document.getElementById('vPlayer');if(!v)return;
-  videoUrl(function(u){if(S.view!=='video')return;if(v.getAttribute('data-u')!==u){v.setAttribute('data-u',u);v.src=u;v.load()}v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){})});
-}
-function hideVideo(){var v=document.getElementById('vPlayer');if(!v)return;try{v.pause()}catch(e){}}
-function toggleVideo(){if(S.view==='video'){setView(S.prevView&&S.prevView!=='video'?S.prevView:'draw')}else{S.prevView=S.view;setView('video')}}
-document.getElementById('presVideo').addEventListener('click',toggleVideo);
 function setView(v,init){
   if(run||(T.run&&!T.done&&!T.paused)){toast('진행 중에는 화면을 바꿀 수 없습니다.');return}
-  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game',wait=v==='wait',vid=v==='video';
-  if(v!=='video')hideVideo();else showVideo();
-  if(vid)S.prevView=S.prevView||'draw';else S.prevView=v;
+  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game',wait=v==='wait';
   document.querySelectorAll('#views button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v)});
-  $('#drawCtl').hidden=team||game||wait||vid;$('#teamCtl').hidden=!team;
-  $('#prizeTag').hidden=team||game||wait||vid;$('#poolTag').hidden=team||game||wait||vid;$('#waitView').hidden=!wait;if(wait){hubOpen();renderWait()}$('#teamTag').hidden=!team;
-  $('#gameView').hidden=!game;if(game)showGameView();$('#videoView').hidden=!vid;
+  $('#drawCtl').hidden=team||game||wait;$('#teamCtl').hidden=!team;
+  $('#prizeTag').hidden=team||game||wait;$('#poolTag').hidden=team||game||wait;$('#waitView').hidden=!wait;if(wait){hubOpen();renderWait()}$('#teamTag').hidden=!team;
+  $('#gameView').hidden=!game;if(game)showGameView();
   if(team&&!T.done&&!HUB.qrSeen)setTimeout(showQr,0);pubHubSoon();
   $('#reveal').hidden=true;tab(team?'team':(game?'game':'set'));if(team)renderTeam();
 }
@@ -1677,7 +1746,7 @@ function pubHub(){
   if(!HUB.net)return;
   var roles={};(S.roster||[]).forEach(function(r){if(r[2]==='사회'||r[2]==='진행')roles[r[0]]=r[2]});
   var bg=S.mode==='slot',pr=bg?{name:'피플 빙고'}:(S.rank?{name:'등수 시상'}:curPrize());
-  var o={v:1,view:(S.view==='wait'||S.view==='video')?'team':S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
+  var o={v:1,view:S.view==='wait'?'team':S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
     draw:{bingo:bg||undefined,bw:bg?bwList().map(function(w){return w.name}):undefined,bo:bg&&bingoOver||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();
