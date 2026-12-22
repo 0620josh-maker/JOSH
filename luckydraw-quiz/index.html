@@ -452,7 +452,8 @@ function ensureAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudi
 function beep(f,d,type,v,when){
   if(!S.sound||!AC)return;
   try{var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(when||0);
-  o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(v||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+(d||.08));
+  var dk=(typeof BGM!=='undefined'&&(BGM.on()||BGM2.on()))?.4:1; /* 배경음악이 나오는 동안 효과음은 낮춰 음악이 묻히지 않게 */
+  o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime((v||.05)*dk,t);g.gain.exponentialRampToValueAtTime(.0001,t+(d||.08));
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+(d||.08)+.03)}catch(e){}
 }
 
@@ -500,7 +501,7 @@ var BGM=(function(){
   var g=null,vol=.5,timer=0,t0=0,idx=0,loopN=0,playing=false,noiseBuf=null;
   function setup(){
     if(!AC)return false;
-    if(!g){g=AC.createGain();g.gain.value=0;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;g.connect(lp);lp.connect(AC.destination);
+    if(!g){g=AC.createGain();g.gain.value=0;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;var cp1=AC.createDynamicsCompressor();cp1.threshold.value=-22;cp1.ratio.value=4;var mk1=AC.createGain();mk1.gain.value=3.8;g.connect(lp);lp.connect(cp1);cp1.connect(mk1);mk1.connect(AC.destination);window.__tap1=AC.createAnalyser();mk1.connect(window.__tap1);
       var n=AC.sampleRate*.25,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;noiseBuf=b}
     return true}
   function tone(f,at,d,type,v,att){
@@ -545,7 +546,9 @@ var BGM2=(function(){
   var g=null,nb=null,playing=false,timer=0,step=0,nextT=0,startedAt=0;
   function setup(){
     if(!AC)return false;
-    if(!g){g=AC.createGain();g.gain.value=0;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;g.connect(lp);lp.connect(AC.destination);
+    if(!g){g=AC.createGain();g.gain.value=0;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;
+      var cp=AC.createDynamicsCompressor();cp.threshold.value=-20;cp.knee.value=12;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.18;
+      var mk=AC.createGain();mk.gain.value=2.0;g.connect(lp);lp.connect(cp);cp.connect(mk);mk.connect(AC.destination);window.__tap2=AC.createAnalyser();mk.connect(window.__tap2);
       var n=AC.sampleRate*.5,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;nb=b}
     return true}
   function osc(type,f,at,d,v,f2){var o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+d*.9);
@@ -578,7 +581,7 @@ var BGM2=(function(){
     on:function(){return playing},
     start:function(vol){
       if(playing)return;ensureAudio();if(!setup()||AC.state!=='running')return;
-      playing=true;step=0;nextT=AC.currentTime+.08;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.linearRampToValueAtTime(vol||.8,AC.currentTime+.3);
+      playing=true;step=0;nextT=AC.currentTime+.08;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.linearRampToValueAtTime(vol||1,AC.currentTime+.3);
       pump();timer=setInterval(pump,80)},
     stop:function(){
       if(!playing)return;playing=false;clearInterval(timer);
