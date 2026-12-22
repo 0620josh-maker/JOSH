@@ -200,7 +200,7 @@ body:not(.aud) #audWait{display:none}
 <button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
 <button class="ghost" id="btnPres" type="button">발표 모드 (전체화면)</button>
 <button class="ghost" id="btnSound" type="button" aria-pressed="true">소리 켬</button>
-<button class="ghost" id="btnBgm" type="button" aria-pressed="true" title="인물빙고 설명 화면의 배경음악" hidden>🎄 BGM 켬</button>
+<button class="ghost" id="btnBgm" type="button" aria-pressed="true" title="인물빙고 설명 화면·구슬 배틀 추첨 중 배경음악" hidden>🎄 BGM 켬</button>
 <button class="ghost" id="btnFs" type="button">전체화면</button>
 </header>
 <div id="stagePH" hidden><div id="mirrorBox"><div id="mirrorHost"></div></div><div id="phNote"><span>🖥 발표 화면이 별도 창에서 송출 중</span><label><input type="checkbox" id="phQr"> QR 항상 표시</label><button type="button" class="btn2" id="phFocus">창 앞으로</button><button type="button" class="btn2 warn" id="phClose">닫기</button><div id="phToast"></div></div><div id="phRv"><button type="button" class="btn2 primary" id="phOk" hidden>확인 (당첨 닫기)</button><button type="button" class="btn2" id="phAbsent" hidden>자리에 없음, 제외하고 다시 뽑기</button></div></div>
@@ -537,12 +537,64 @@ var BGM=(function(){
     }
   };
 })();
+
+/* ---------- 구슬 배틀 추첨 중 배경음악: 박진감 있는 레이스 비트 (직접 합성) ---------- */
+var BGM2=(function(){
+  var BPM=142,SP=60/BPM/4;
+  var CH=[[110,[220,261.63,329.63]],[87.31,[174.61,220,261.63]],[130.81,[261.63,329.63,392]],[98,[196,246.94,293.66]]];
+  var g=null,nb=null,playing=false,timer=0,step=0,nextT=0,startedAt=0;
+  function setup(){
+    if(!AC)return false;
+    if(!g){g=AC.createGain();g.gain.value=0;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;g.connect(lp);lp.connect(AC.destination);
+      var n=AC.sampleRate*.5,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;nb=b}
+    return true}
+  function osc(type,f,at,d,v,f2){var o=AC.createOscillator(),e=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,at);if(f2)o.frequency.exponentialRampToValueAtTime(f2,at+d*.9);
+    e.gain.setValueAtTime(.0001,at);e.gain.exponentialRampToValueAtTime(v,at+.006);e.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(e);e.connect(g);o.start(at);o.stop(at+d+.04)}
+  function nz(at,d,v,ft,fq,q){var s=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();s.buffer=nb;f.type=ft;f.frequency.value=fq;f.Q.value=q||.8;
+    e.gain.setValueAtTime(.0001,at);e.gain.exponentialRampToValueAtTime(v,at+.004);e.gain.exponentialRampToValueAtTime(.0001,at+d);s.connect(f);f.connect(e);e.connect(g);s.start(at);s.stop(at+d+.05)}
+  function bassNote(f,at,d,v){var o=AC.createOscillator(),fl=AC.createBiquadFilter(),e=AC.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(900,at);fl.frequency.exponentialRampToValueAtTime(260,at+d);
+    e.gain.setValueAtTime(.0001,at);e.gain.exponentialRampToValueAtTime(v,at+.005);e.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(fl);fl.connect(e);e.connect(g);o.start(at);o.stop(at+d+.04)}
+  function sched(st,at){
+    var bar=Math.floor(st/16),i=st%16,ch=CH[bar%4],big=bar>=2;
+    if(bar===0){ /* 도입: 라이저 + 킥만 */
+      if(i%4===0)osc('sine',160,at,.16,.55,42);
+      if(i===0){nz(at,SP*16,.09,'highpass',3000,.5)}
+      if(i>=8&&i%2===0)nz(at,.05,.05,'highpass',8000);
+      return}
+    if(i%4===0)osc('sine',165,at,.17,.62,42);
+    if(i===4||i===12){nz(at,.14,.3,'bandpass',1900,.9);osc('triangle',210,at,.09,.18,130)}
+    if(i%2===0)nz(at,.035,i%4===2?.07:.045,'highpass',8500);
+    if(i===14&&bar%2===1)nz(at,.12,.05,'highpass',7000);
+    var bp=[1,0,1,1,0,1,0,1,1,0,1,1,0,1,1,0];if(bp[i])bassNote(ch[0]*(i%8>=5?2:1),at,SP*1.8,.2);
+    var ar=[0,1,2,1,0,1,2,1,0,1,2,1,2,1,0,1];if(big||i%2===0)osc('sawtooth',ch[1][ar[i]]*(i%8<4?1:2),at,SP*1.6,big?.05:.035);
+    if(i===0&&bar%4===0){nz(at,.5,.1,'bandpass',2200,.6);ch[1].forEach(function(f){osc('square',f*2,at,.45,.03)})}
+    if(bar%4===3&&i>=12&&i%1===0)nz(at,.04,.05+(i-12)*.02,'bandpass',4000,1.2); /* 4마디마다 스네어 롤로 긴장 */
+  }
+  function pump(){
+    if(!playing||!AC)return;
+    while(nextT<AC.currentTime+.35){sched(step,nextT);nextT+=SP;step++}
+  }
+  return{
+    on:function(){return playing},
+    start:function(vol){
+      if(playing)return;ensureAudio();if(!setup()||AC.state!=='running')return;
+      playing=true;step=0;nextT=AC.currentTime+.08;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.linearRampToValueAtTime(vol||.8,AC.currentTime+.3);
+      pump();timer=setInterval(pump,80)},
+    stop:function(){
+      if(!playing)return;playing=false;clearInterval(timer);
+      try{g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(Math.max(.0001,g.gain.value),AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+1.2)}catch(e){}
+    }
+  };
+})();
+window.__BGM2=BGM2;
 window.__BGM=BGM;
 function bgmWanted(){return S.sound&&S.bgm!==false&&S.mode==='slot'&&(S.view==='draw'||!S.view)&&!run&&typeof slot!=='undefined'&&!slot.held}
+function bgm2Wanted(){return S.sound&&S.bgm!==false&&S.mode==='plinko'&&!!run&&run.scene===marble&&!run.done}
 setInterval(function(){
   try{var w=bgmWanted();if(w&&!BGM.on())BGM.start();else if(!w&&BGM.on())BGM.stop()}catch(e){}
-  var b=$('#btnBgm');if(b)b.hidden=!(S.mode==='slot')
-},500);
+  try{var w2=bgm2Wanted();if(w2&&!BGM2.on())BGM2.start();else if(!w2&&BGM2.on())BGM2.stop()}catch(e){}
+  var b=$('#btnBgm');if(b)b.hidden=!(S.mode==='slot'||S.mode==='plinko')
+},250);
 
 function tick(){beep(850+Math.random()*250,.04,'triangle',.07)}
 function fanfare(){[523,659,784,1047,784,1047,1319].forEach(function(f,i){beep(f,.3,'sawtooth',.045,i*.13)});beep(262,.9,'triangle',.08,0)}
