@@ -1152,6 +1152,7 @@ function setLocked(l){
 }
 function updateHud(){
   var pr=curPrize(),p=pool(),total=parseNames().length;
+  $('#btnDraw').disabled=!!run||(S.mode==='slot'&&bingoOver); /* 빙고 종료 후 다른 방식으로 바꿔도 추첨 버튼이 잠겨 있던 오류 수정 */
   var bg=S.mode==='slot';$('#prizeTag .lbl').textContent=bg?'피플 빙고':'지금 추첨';$('#btnDraw').textContent=bg?'빙고 시작':'추첨 시작';
   if(bg){$('#prizeName').textContent='이름 호명';$('#prizeProg').textContent='호명 '+S.winners.filter(function(w){return w.prize==='피플빙고'}).length+'명';$('#poolTag').textContent='아직 안 나온 사람 '+p.length+'명 / 전체 '+total+'명';renderPanel();renderBingoList();renderBingoDone();return}
   $('#bingoList').hidden=true;$('#bingoDone').hidden=true;$('#bingoEnd').hidden=true;$('#btnBingoEnd').hidden=true;
