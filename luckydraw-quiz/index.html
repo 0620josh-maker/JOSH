@@ -214,7 +214,7 @@ body:not(.aud) #audWait{display:none}
 <div id="bingoEnd" hidden></div>
 <div id="waitView" hidden></div>
 <div id="teamTag" hidden></div>
-<div id="videoView" hidden><video id="vPlayer" controls playsinline preload="none"></video></div>
+<div id="videoView" hidden><video id="vPlayer" controls playsinline preload="auto"></video></div>
 <div id="gameView" hidden>
 <div id="gvList"><h2>CMO게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
 <div id="gvRun" hidden><button type="button" class="btn2" id="gvBack">← 게임 목록</button><iframe id="gvFrame" title="CMO게임"></iframe></div>
@@ -1170,7 +1170,8 @@ function drawFx(){
 
 /* main loop */
 function frame(ts){
-  if(S.view==='game'||S.view==='video'){drawBg(ts);requestAnimationFrame(frame);return}
+  if(S.view==='video'){requestAnimationFrame(frame);return} /* 영상 재생 중에는 배경 캔버스를 그리지 않아 영상 끊김을 막는다 */
+  if(S.view==='game'){drawBg(ts);requestAnimationFrame(frame);return}
   if(S.view==='team'){drawBg(ts);teamDraw(ts);drawFx();requestAnimationFrame(frame);return}
   var t=null;
   if(run&&run.scene){t=run.dur===Infinity?(ts-run.t0)/1000:Math.min((ts-run.t0)/1000,run.dur)}
@@ -1509,9 +1510,32 @@ function videoUrl(cb){
   var base='video.mp4';
   try{fetch('video-version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){cb(base+'?v='+encodeURIComponent((t||'').trim()||'1'))}).catch(function(){cb(base)})}catch(e){cb(base)}
 }
+/* 끊김 방지: 영상(약 28MB)을 미리 통째로 내려받아 메모리(Blob)에서 재생한다. 현장 와이파이·CDN 속도와 상관없이 재생이 끊기지 않는다 */
+var VB={u:'',url:'',st:'idle',pct:0};
+function vidPrefetch(){
+  if(VB.st==='loading'||!window.fetch||!window.URL||!URL.createObjectURL)return;
+  videoUrl(function(u){
+    if(VB.u===u&&VB.st==='ready')return;
+    VB.st='loading';VB.pct=0;
+    fetch(u).then(function(r){
+      if(!r.ok)throw 0;var tot=+r.headers.get('content-length')||0;
+      if(!r.body||!r.body.getReader||!tot)return r.blob();
+      var rd=r.body.getReader(),parts=[],got=0;
+      return (function pump(){return rd.read().then(function(x){if(x.done)return new Blob(parts,{type:'video/mp4'});parts.push(x.value);got+=x.value.length;VB.pct=Math.round(got/tot*100);return pump()})})();
+    }).then(function(b){
+      if(VB.url){try{URL.revokeObjectURL(VB.url)}catch(e){}}
+      VB.u=u;VB.url=URL.createObjectURL(b);VB.st='ready';VB.pct=100;
+    }).catch(function(){VB.st='idle'});
+  });
+}
+setTimeout(vidPrefetch,3000);
 function showVideo(){
   var v=document.getElementById('vPlayer');if(!v)return;
-  videoUrl(function(u){if(S.view!=='video')return;if(v.getAttribute('data-u')!==u){v.setAttribute('data-u',u);v.src=u;v.load()}v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){})});
+  vidPrefetch();
+  videoUrl(function(u){if(S.view!=='video')return;
+    var src=(VB.st==='ready'&&VB.u===u)?VB.url:u;
+    if(v.getAttribute('data-s')!==src){v.setAttribute('data-s',src);v.src=src;v.load()}
+    v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){})});
 }
 function hideVideo(){var v=document.getElementById('vPlayer');if(!v)return;try{v.pause()}catch(e){}}
 function toggleVideo(){if(S.view==='video'){setView(S.prevView&&S.prevView!=='video'?S.prevView:'draw')}else{S.prevView=S.view;setView('video')}}
