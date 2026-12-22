@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sbrow.hot .nm{color:var(--pink)}
 .btn{background:#211d52;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500}
 .btn:hover{border-color:var(--gold)}.btn.gold{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
-.btn.pink{background:var(--pink);border-color:var(--pink);font-weight:700}.btn.green{background:var(--green);color:#052b1c;border-color:var(--green);font-weight:700}.btn.red{background:var(--red);border-color:var(--red);font-weight:700}
+.btn.cyan{background:var(--cyan);color:#032a33;border-color:var(--cyan);font-weight:700}.btn.cyan:disabled{background:#1b3f49;color:#6aa5b3;border-color:#1b3f49}.btn.pink{background:var(--pink);border-color:var(--pink);font-weight:700}.btn.green{background:var(--green);color:#052b1c;border-color:var(--green);font-weight:700}.btn.red{background:var(--red);border-color:var(--red);font-weight:700}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 #zt{display:flex;align-items:center;gap:16px;width:min(760px,100%)}
 #zqn{font:400 26px var(--display);color:var(--pink)}
@@ -96,7 +96,7 @@ body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
 <div id="paneRun">
 <div id="ansWrap"><div class="note" style="color:var(--pink);font-weight:700">🔒 진행자 전용 · 이번 문제 정답</div><div id="ansBox">-</div></div>
 <h2>진행</h2>
-<div class="row" style="margin-bottom:8px"><button class="btn pink" id="bNext" type="button">첫 문제 시작</button></div>
+<div class="row" style="margin-bottom:8px"><button class="btn cyan" id="bPrev" type="button" disabled>◀ 이전 문제</button><button class="btn pink" id="bNext" type="button">첫 문제 시작</button></div>
 <div id="judge" hidden><div class="note" id="judgeTx" style="margin-bottom:8px;color:var(--ink);font-weight:700"></div>
 <div class="row"><button class="btn green" id="bOk" type="button">✅ 정답 인정</button><button class="btn red" id="bNo" type="button">❌ 오답</button></div></div>
 <div class="row" style="margin:8px 0"><button class="btn" id="bPause" type="button" disabled>일시정지</button><button class="btn" id="bHint" type="button" disabled>다음 힌트 ▶</button></div>
@@ -170,6 +170,15 @@ function startQ(){
 function nextHint(){
   if(G.phase!=='play')return;
   if(G.hi<ZL.length-1){G.hi++;G.left=span();publish()}else reveal(null)
+}
+/* 이전 문제로: 대상 문제부터의 기록·점수를 취소하고 그 문제를 처음부터 다시 낸다 */
+function prevTarget(){return G.final?G.ri:G.ri-1}
+function prevQ(){
+  if(!G||G.phase==='lobby')return;var tg=prevTarget();if(tg<0)return;
+  if(!confirm((tg+1)+'번 문제로 돌아가 처음부터 다시 진행합니다.\n'+(tg+1)+'번 이후 문제의 기록과 점수는 취소됩니다.'))return;
+  (G.log||[]).filter(function(l){return l.ri>=tg}).forEach(function(l){if(l.t>=0&&l.p)G.sc[l.t]-=l.p});
+  G.log=(G.log||[]).filter(function(l){return l.ri<tg});
+  G.final=false;G.ri=tg-1;startQ();
 }
 function reveal(res){G.phase='reveal';G.paused=false;G.buzz=null;G.res=res||null;
   G.log.push({ri:G.ri,txt:(G.ri+1)+'번 '+(res?teams.order[res.team]+' '+res.name+' +'+res.pts+'점':'정답자 없음'),t:res?res.team:-1,by:res?res.name:'',p:res?res.pts:0});publish()}
@@ -275,6 +284,8 @@ function render(){
   $('#bHint').disabled=ph!=='play';$('#bReveal').disabled=!(ph==='play'||ph==='judge');
   $('#bFinal').disabled=G.final||ph==='lobby';
   $('#bNext').disabled=ph==='play'||ph==='judge'||G.final;
+  $('#bPrev').disabled=ph==='lobby'||prevTarget()<0;
+  $('#bPrev').textContent=ph==='lobby'||prevTarget()<0?'◀ 이전 문제':'◀ 이전 문제 ('+(prevTarget()+1)+'번)';
   $('#bNext').textContent=ph==='lobby'?'첫 문제 시작':(last?'마지막 문제 끝 - 최종 순위':'다음 문제');
   var jd=$('#judge');jd.hidden=!(ph==='judge'&&G.buzz);
   if(!jd.hidden)$('#judgeTx').textContent='🎤 '+teams.order[G.buzz.team]+' '+G.buzz.name+'님이 먼저 눌렀습니다. 구두 답을 듣고 판정하세요. (인정 시 +'+ptsFor(G.buzz.hi)+'점)';
@@ -297,6 +308,7 @@ if(SCR){
 }else{
   $('#timeIn').value=S.timeSec;$('#p0').value=S.p0;$('#pstep').value=S.pstep;$('#relast').checked=!!S.relast;$('#showAns').checked=!!S.showAns;$('#ansTx').value=S.ansTx;
   $('#tabRun').onclick=function(){setTab('run')};$('#tabSet').onclick=function(){setTab('set')};
+  $('#bPrev').onclick=prevQ;
   $('#bNext').onclick=function(){if(!G)return;if(G.phase==='reveal'&&G.ri>=ITEMS.length-1){G.final=true;publish()}else startQ()};
   $('#bPause').onclick=function(){if(G&&G.phase==='play'){G.paused=!G.paused;publish()}};
   $('#bHint').onclick=nextHint;

@@ -135,6 +135,12 @@ details summary{cursor:pointer}
 #linkBox{width:100%;background:#0d0b2c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12px}
 #audWait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink);font:400 clamp(20px,3vw,34px)/1.5 var(--display);background:rgba(7,5,26,.82);z-index:6;padding:24px}
 #audWait[hidden]{display:none}
+#presVideo{display:none;position:fixed;top:12px;right:196px;z-index:20;opacity:.35}
+#presVideo:hover,#presVideo:focus-visible{opacity:1}
+body.pres #presVideo{display:block}
+#videoView{position:absolute;inset:0;z-index:4;background:#000;display:flex;align-items:center;justify-content:center}
+#videoView[hidden]{display:none}
+#vPlayer{width:100%;height:100%;background:#000;object-fit:contain}
 #presExit{display:none;position:fixed;top:12px;right:12px;z-index:20;opacity:.35}
 #presExit:hover,#presExit:focus-visible{opacity:1}
 body.pres #presExit{display:block}
@@ -189,7 +195,7 @@ body:not(.aud) #audWait{display:none}
 </style>
 <header id="top">
 <input id="title" aria-label="행사 제목" value="2026 CMO 송년회" maxlength="40">
-<div id="views" role="group" aria-label="화면"><button type="button" data-view="wait" aria-pressed="false">대기화면</button><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button></div>
+<div id="views" role="group" aria-label="화면"><button type="button" data-view="wait" aria-pressed="false">대기화면</button><button type="button" data-view="team" aria-pressed="false">조편성</button><button type="button" data-view="draw" aria-pressed="true">럭키드로우</button><button type="button" data-view="game" aria-pressed="false">CMO게임</button><button type="button" data-view="video" aria-pressed="false">🎬 영상</button></div>
 <button class="ghost primary" id="btnQr" type="button">📱 참가자 QR <span id="joinN"></span></button>
 <button class="ghost primary" id="btnWin" type="button">🖥 발표 화면 (별도 창)</button>
 <button class="ghost" id="btnPres" type="button">발표 모드 (전체화면)</button>
@@ -208,6 +214,7 @@ body:not(.aud) #audWait{display:none}
 <div id="bingoEnd" hidden></div>
 <div id="waitView" hidden></div>
 <div id="teamTag" hidden></div>
+<div id="videoView" hidden><video id="vPlayer" controls playsinline preload="none"></video></div>
 <div id="gameView" hidden>
 <div id="gvList"><h2>CMO게임</h2><p>게임을 고르면 참가자 휴대폰에도 같은 게임이 열립니다.</p><div id="gvCards"></div></div>
 <div id="gvRun" hidden><button type="button" class="btn2" id="gvBack">← 게임 목록</button><iframe id="gvFrame" title="CMO게임"></iframe></div>
@@ -239,6 +246,7 @@ body:not(.aud) #audWait{display:none}
 </div>
 </footer>
 </section>
+<button class="ghost" id="presVideo" type="button">🎬 영상 보기 (V)</button>
 <button class="ghost" id="presExit" type="button">발표 모드 끝내기 (Esc)</button>
 
 <aside id="panel">
@@ -1162,7 +1170,7 @@ function drawFx(){
 
 /* main loop */
 function frame(ts){
-  if(S.view==='game'){drawBg(ts);requestAnimationFrame(frame);return}
+  if(S.view==='game'||S.view==='video'){drawBg(ts);requestAnimationFrame(frame);return}
   if(S.view==='team'){drawBg(ts);teamDraw(ts);drawFx();requestAnimationFrame(frame);return}
   var t=null;
   if(run&&run.scene){t=run.dur===Infinity?(ts-run.t0)/1000:Math.min((ts-run.t0)/1000,run.dur)}
@@ -1308,7 +1316,8 @@ function onKey(e){
   if(e.key==='Escape'&&!$('#reveal').hidden){closeReveal();return}
   if(e.key==='Escape'&&document.body.classList.contains('pres')){setPresent(false);return}
   if(e.key==='Enter'&&!$('#reveal').hidden){closeReveal();return}
-  if(e.code==='Space'&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='BUTTON'&&tg!=='SELECT'){e.preventDefault();if(S.view==='team')teamToggle();else if(S.view!=='game')startDraw()}
+  if(e.code==='Space'&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='BUTTON'&&tg!=='SELECT'){e.preventDefault();if(S.view==='team')teamToggle();else if(S.view!=='game'&&S.view!=='video')startDraw()}
+  if((e.key==='v'||e.key==='V')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT'){toggleVideo()}
 }
 document.addEventListener('keydown',onKey);
 
@@ -1495,13 +1504,27 @@ function renderTeam(){
   $('#teamTag').appendChild(b);$('#teamTag').appendChild(sp);$('#teamTag').appendChild(pg);
 }
 var HID=Math.random().toString(36).slice(2,8),viewTs=0;
+/* ---------- 영상 탭: 같은 폴더의 video.mp4를 그대로 재생. 파일을 교체하고 video-version.txt만 바꾸면 자동 반영 ---------- */
+function videoUrl(cb){
+  var base='video.mp4';
+  try{fetch('video-version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){cb(base+'?v='+encodeURIComponent((t||'').trim()||'1'))}).catch(function(){cb(base)})}catch(e){cb(base)}
+}
+function showVideo(){
+  var v=document.getElementById('vPlayer');if(!v)return;
+  videoUrl(function(u){if(S.view!=='video')return;if(v.getAttribute('data-u')!==u){v.setAttribute('data-u',u);v.src=u;v.load()}v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){})});
+}
+function hideVideo(){var v=document.getElementById('vPlayer');if(!v)return;try{v.pause()}catch(e){}}
+function toggleVideo(){if(S.view==='video'){setView(S.prevView&&S.prevView!=='video'?S.prevView:'draw')}else{S.prevView=S.view;setView('video')}}
+document.getElementById('presVideo').addEventListener('click',toggleVideo);
 function setView(v,init){
   if(run||(T.run&&!T.done&&!T.paused)){toast('진행 중에는 화면을 바꿀 수 없습니다.');return}
-  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game',wait=v==='wait';
+  S.view=v;if(!init)viewTs=Date.now();save();var team=v==='team',game=v==='game',wait=v==='wait',vid=v==='video';
+  if(v!=='video')hideVideo();else showVideo();
+  if(vid)S.prevView=S.prevView||'draw';else S.prevView=v;
   document.querySelectorAll('#views button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v)});
-  $('#drawCtl').hidden=team||game||wait;$('#teamCtl').hidden=!team;
-  $('#prizeTag').hidden=team||game||wait;$('#poolTag').hidden=team||game||wait;$('#waitView').hidden=!wait;if(wait){hubOpen();renderWait()}$('#teamTag').hidden=!team;
-  $('#gameView').hidden=!game;if(game)showGameView();
+  $('#drawCtl').hidden=team||game||wait||vid;$('#teamCtl').hidden=!team;
+  $('#prizeTag').hidden=team||game||wait||vid;$('#poolTag').hidden=team||game||wait||vid;$('#waitView').hidden=!wait;if(wait){hubOpen();renderWait()}$('#teamTag').hidden=!team;
+  $('#gameView').hidden=!game;if(game)showGameView();$('#videoView').hidden=!vid;
   if(team&&!T.done&&!HUB.qrSeen)setTimeout(showQr,0);pubHubSoon();
   $('#reveal').hidden=true;tab(team?'team':(game?'game':'set'));if(team)renderTeam();
 }
@@ -1746,7 +1769,7 @@ function pubHub(){
   if(!HUB.net)return;
   var roles={};(S.roster||[]).forEach(function(r){if(r[2]==='사회'||r[2]==='진행')roles[r[0]]=r[2]});
   var bg=S.mode==='slot',pr=bg?{name:'피플 빙고'}:(S.rank?{name:'등수 시상'}:curPrize());
-  var o={v:1,view:S.view==='wait'?'team':S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
+  var o={v:1,view:(S.view==='wait'||S.view==='video')?'team':S.view,vts:viewTs,hid:HID,roles:roles,title:S.title,teams:teamsOut(),game:S.game||null,
     draw:{bingo:bg||undefined,bw:bg?bwList().map(function(w){return w.name}):undefined,bo:bg&&bingoOver||undefined,prize:pr?pr.name:'추첨 종료',winners:S.winners.slice(-40).map(function(w){return{n:w.name,p:w.prize}})}};
   HUB.net.pub('hub',o,true,true);
   postTeams();
