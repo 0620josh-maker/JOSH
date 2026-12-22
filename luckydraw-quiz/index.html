@@ -709,7 +709,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
       var ii=Math.round(s/PATH.ds),lat=(k%2?1:-1)*.7;
       this.bump.push([PATH.x[ii]-PATH.ty[ii]*lat,PATH.y[ii]+PATH.tx[ii]*lat]);
     }
-    this.open=false;this.order=[];this.nfin=0;this.endT=0;this.finished=false;this.cx=0;this.cy=5;this.lastTs=0;this.cd=-1;this.fins=[];this.st=0;this.ts_=1;this.zoom=1;this.flash=0;this.shake=0;this.banner=null;this.hb=0;this.pads=[38,57,75];this.alive=this.ms.slice();this.M=0;this.nal=N;this.sink=0;
+    this.open=false;this.order=[];this.nfin=0;this.endT=0;this.finished=false;this.cx=0;this.cy=5;this.lastTs=0;this.cd=-1;this.fins=[];this.st=0;this.ts_=1;this.zoom=1;this.flash=0;this.shake=0;this.banner=null;this.hb=0;this.nextSg=3.2;this.pads=[38,57,75];this.alive=this.ms.slice();this.M=0;this.nal=N;this.sink=0;
   },
   pre:function(t){
     var al=[],sum=0,i,m;
@@ -718,9 +718,15 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
     for(i=0;i<fc_;i++)sm+=bys[i].s;
     this.M=al.length?sm/fc_:0;
     al.sort(function(a,b){return a.rho-b.rho});
+    var wu=this.M/this.LT;
+    /* 무작위 돌진: 몇 초마다 무작위 구슬 몇 개가 순간적으로 치고 나가거나 밀려난다(우승 예정자·비예정자 모두 해당) */
+    if(t>this.nextSg&&wu<.86){this.nextSg=t+.8+rnd()*1;
+      for(var z=0;z<8&&al.length>0;z++){var pm=al[ri(al.length)];pm.sgT=t;pm.sgA=(rnd()<.62?1:-1)*(5+rnd()*4)}}
     for(i=0;i<al.length;i++){
-      m=al[i];var u=m.s/this.LT,amp=(m.rho<this.K+5?3.2:1.4)*(1-sstep(.82,.97,u));
-      m.arank=i;m.D=this.M+(al.length/2-i)*this.DEL+amp*Math.sin(t*m.w+m.ph)+(m.rho<this.K?1:-1)*sstep(.6,.95,u)*1.5;
+      m=al[i];var u=m.s/this.LT,fd=(1-sstep(.8,.97,u)),amp=(m.rho<this.K+5?4.2:3.6)*fd;
+      /* 순위 보정(우승 예정자를 앞으로 당기는 힘)은 초반에 약하게, 후반에 강하게: 초반엔 누구나 앞설 수 있고 순위가 계속 뒤섞인다 */
+      var sg=0;if(m.sgA&&t<m.sgT+1.9){var q=(t-m.sgT)/1.9;if(q>0)sg=m.sgA*Math.sin(Math.PI*q)*fd}
+      m.arank=i;m.D=this.M+(al.length/2-i)*this.DEL*(.12+.88*sstep(.45,.95,wu))+amp*Math.sin(t*m.w+m.ph)+3.4*fd*Math.sin(t*m.w*.43+m.ph*3)+sg+(m.rho<this.K?1:-1)*sstep(.6,.95,u)*1.5;
     }
     this.alive=al;
   },
@@ -735,7 +741,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
     for(i=0;i<N;i++){
       m=ms[i];if(m.ghost)continue;
       var tx=PATH.tx[m.idx],ty=PATH.ty[m.idx],a=3.2;for(var pi_=0;pi_<this.pads.length;pi_++){if(Math.abs(m.s-this.pads[pi_])<1)a+=10}
-      if(this.open){var kk=(.15+1.6*sstep(.22,.8,m.s/LT))*(late&&m.rho<K?3:1),er=Math.max(-3,Math.min(3,m.D-m.s));a+=kk*er}
+      if(this.open){var kk=(.4+1.4*sstep(.22,.8,m.s/LT))*(late&&m.rho<K?3:1),er=Math.max(-3,Math.min(3,m.D-m.s));a+=kk*er}
       var lb=1.6*Math.sin(t*m.w*1.3+m.ph*2);m.vx+=(tx*a-ty*lb)*h;m.vy+=(ty*a+tx*lb)*h;m.vx-=m.vx*.75*h;m.vy-=m.vy*.75*h;
       m.x+=m.vx*h;m.y+=m.vy*h;
       proj(m);
@@ -956,7 +962,7 @@ slot.explain=function(){
   });
   c.textAlign='center';fit(c,'시작 버튼 또는 스페이스바를 누르면 이름이 바로바로 나옵니다',pw*.9,fs*.8,'700');c.fillStyle='#2ee6ff';c.fillText('시작 버튼 또는 스페이스바를 누르면 이름이 바로바로 나옵니다',cx,py0+ph*.95);
 };
-var SC={wheel:wheel,race:race,plinko:marble,slot:slot};
+var SC={wheel:wheel,race:race,plinko:marble,slot:slot};window.__marble=marble;
 
 /* ---------- game flow ---------- */
 /* ---------- prize wheel ---------- */
