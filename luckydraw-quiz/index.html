@@ -738,7 +738,10 @@ function pushBack(m,over){
   var vt=m.vx*tx+m.vy*ty;if(vt>0){m.vx-=vt*tx;m.vy-=vt*ty}
 }
 var MR=.3;
-var GATE_NAMES=['NPD허들','사업계획허들','취합허들'];function gname(j){return GATE_NAMES[j]||''}
+/* 관문 = CMO 구성원이 실제 업무에서 마주치는 허들 */
+var GATE_NAMES=['NPD허들','사업계획허들','유관부서합의허들'],GATE_ICON=['📋','📊','🤝'],
+    GATE_SUB=['신제품 기획부터 출시까지, 첫 번째 관문','숫자 맞추고, 또 맞추고… 사업계획의 벽','영업·생산·R&D 의견을 모아야 통과되는 합의의 벽'];
+function gname(j){return GATE_NAMES[j]||''}
 var marble={max:65,dur:Infinity,LT:84,DEL:.28,
   setup:function(p,wi,K){
     var N=Math.min(p.length,65),i,r,q;
@@ -789,7 +792,7 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
   closeGate:function(g,t){
     g.closed=true;g.closeT=t;beep(110,.6,'sawtooth',.08);
     var vic=this.alive.filter(function(m){return !m.passed[g.j]&&m.rho>=this.K},this);
-    vic.sort(function(a,b){return b.s-a.s});this.flash=1;this.shake=1;this.banner={txt:'관문 '+(g.j+1)+' '+gname(g.j)+' 마감!  '+vic.length+'명 탈락',t:t};
+    vic.sort(function(a,b){return b.s-a.s});this.flash=1;this.shake=1;this.banner={txt:(GATE_ICON[g.j]||'')+' '+gname(g.j)+' 마감!  '+vic.length+'명 탈락',sub:GATE_SUB[g.j]||'',t:t};
     vic.forEach(function(m,i){m.ghost=true;m.vx=0;m.vy=0;m.outT=t+i*.035});
   },
   step:function(h,t){
@@ -879,12 +882,28 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
     for(i=0;i<this.gates.length;i++){
       var g=this.gates[i],gi=Math.round(g.s/PATH.ds),gx=PATH.x[gi],gy=PATH.y[gi],gh=PATH.hw[gi],ang=Math.atan2(PATH.ty[gi],PATH.tx[gi]);
       c.save();c.translate(X(gx),Y(gy));c.rotate(ang);
-      if(g.closed){c.strokeStyle='#ff3d6e';c.lineWidth=8;c.shadowColor='#ff3d6e';c.shadowBlur=18;c.beginPath();c.moveTo(0,-gh*sc);c.lineTo(0,gh*sc);c.stroke();c.shadowBlur=0}
-      else{c.strokeStyle='#37ffb0';c.lineWidth=4;c.setLineDash([6,8]);c.beginPath();c.moveTo(0,-gh*sc);c.lineTo(0,gh*sc);c.stroke();c.setLineDash([])}
-      c.fillStyle=g.closed?'#ff3d6e':'#37ffb0';c.beginPath();c.arc(0,-gh*sc,6,0,7);c.arc(0,gh*sc,6,0,7);c.fill();c.restore();
-      var lx=X(gx),ly=Y(gy)-gh*sc-22;c.font='700 '+Math.max(12,sc*.5)+'px '+FONT;c.textAlign='center';
-      var lab='관문 '+(i+1)+' · '+gname(i)+'  통과 '+g.count+'/'+g.cap;var lw=c.measureText(lab).width+20;
-      c.fillStyle='rgba(12,9,40,.85)';c.fillRect(lx-lw/2,ly-14,lw,24);c.fillStyle=g.closed?'#ff8aa8':'#a8ffd9';c.fillText(lab,lx,ly+4);
+      /* 허들: 양쪽 기둥 + 줄무늬 가로대 (열림=초록/흰색, 마감=빨강/흰색) */
+      var hc=g.closed?'#ff3d6e':'#37ffb0',hw_=gh*sc,bar=Math.max(8,sc*.34);
+      c.shadowColor=hc;c.shadowBlur=g.closed?22:10;
+      var segs=10,sl=hw_*2/segs;
+      for(var sg_=0;sg_<segs;sg_++){c.fillStyle=sg_%2?'#ffffff':hc;c.fillRect(-bar/2,-hw_+sg_*sl,bar,sl+.5)}
+      c.fillStyle=hc;c.fillRect(-bar*.9,-hw_-bar*.9,bar*1.8,bar*1.8);c.fillRect(-bar*.9,hw_-bar*.9,bar*1.8,bar*1.8);
+      c.shadowBlur=0;
+      if(g.closed){c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=3;c.beginPath();c.moveTo(-bar*.5,-hw_*.2);c.lineTo(bar*.5,hw_*.2);c.moveTo(-bar*.5,hw_*.2);c.lineTo(bar*.5,-hw_*.2);c.stroke()}
+      c.restore();
+      /* 허들 이름표: 아이콘 + 이름(큼) + 통과 현황(작게) */
+      var nf=Math.max(15,sc*.62),sf=Math.max(12,sc*.42);var gtx=PATH.tx[gi],gty=PATH.ty[gi];
+      var nm=(GATE_ICON[i]||'')+' '+gname(i);c.textAlign='center';c.textBaseline='middle';
+      c.font='800 '+nf+'px '+FONT;var nw=c.measureText(nm).width;c.font='700 '+sf+'px '+FONT;var st2='관문 '+(i+1)+' · 통과 '+g.count+'/'+g.cap;var sw=c.measureText(st2).width;
+      var bw2=Math.max(nw,sw)+28,bh2=nf+sf+18;
+      /* 이름표는 트랙 바깥(허들 끝 기둥 옆)에 둬서 구슬을 가리지 않게 한다 */
+      var e1x=X(gx-gty*gh),e1y=Y(gy+gtx*gh),e2x=X(gx+gty*gh),e2y=Y(gy-gtx*gh),oe=Math.abs(e1x-W/2)>=Math.abs(e2x-W/2)?[e1x,e1y]:[e2x,e2y],sd=oe[0]>=W/2?1:-1;
+      var lx=oe[0]+sd*(bw2/2+bar*1.2+6),ly=oe[1];lx=Math.max(bw2/2+4,Math.min(W-bw2/2-4,lx));ly=Math.max(bh2/2+60,Math.min(H-bh2/2-40,ly));
+      this._sr=this._sr||[];if(i===0)this._sr=[];for(var q_=0;q_<this._sr.length;q_++){var r_=this._sr[q_];if(Math.abs(lx-r_[0])<(bw2+r_[2])/2&&Math.abs(ly-r_[1])<(bh2+r_[3])/2){ly=r_[1]+(ly>=r_[1]?1:-1)*((bh2+r_[3])/2+6)}}this._sr.push([lx,ly,bw2,bh2]);
+      c.fillStyle=g.closed?'rgba(70,10,30,.92)':'rgba(8,40,36,.92)';c.strokeStyle=hc;c.lineWidth=2.5;
+      c.beginPath();c.roundRect?c.roundRect(lx-bw2/2,ly-bh2/2,bw2,bh2,10):c.rect(lx-bw2/2,ly-bh2/2,bw2,bh2);c.fill();c.stroke();
+      c.font='800 '+nf+'px '+FONT;c.fillStyle='#fff';c.fillText(nm,lx,ly-sf*.55);
+      c.font='700 '+sf+'px '+FONT;c.fillStyle=g.closed?'#ff8aa8':'#a8ffd9';c.fillText(st2,lx,ly+nf*.55);
     }
     for(i=0;i<this.pads.length;i++){
       var pi2=Math.round(this.pads[i]/PATH.ds),phw=PATH.hw[pi2];
@@ -930,9 +949,11 @@ var marble={max:65,dur:Infinity,LT:84,DEL:.28,
       rk.forEach(function(m,k){var yy=py0+40+k*26;c.fillStyle=k===0?'#ffc93c':'#fff';c.font='700 14px '+FONT;c.fillText((k+1)+'',px0+12,yy);fit(c,m.name,100,14,'700');c.fillText(m.name,px0+34,yy)});
     }
     if(this.flash>.02){c.fillStyle='rgba(255,50,100,'+this.flash*.3+')';c.fillRect(0,0,W,H);this.flash*=.9}
-    if(this.banner&&this.st-this.banner.t<1.8){
-      var ba=Math.min(1,(1.8-(this.st-this.banner.t))/.6);c.globalAlpha=ba;c.textAlign='center';c.textBaseline='middle';
-      var bfs=Math.min(H*.11,W*.07);c.font='400 '+bfs+'px '+DFONT;var bw=c.measureText(this.banner.txt).width;if(bw>W*.92){bfs*=W*.92/bw;c.font='400 '+bfs+'px '+DFONT}c.fillStyle='#ff5c8a';c.shadowColor='rgba(255,60,110,.8)';c.shadowBlur=30;c.fillText(this.banner.txt,W/2,H*.3);c.shadowBlur=0;c.globalAlpha=1;
+    if(this.banner&&this.st-this.banner.t<2.6){
+      var ba=Math.min(1,(2.6-(this.st-this.banner.t))/.6);c.globalAlpha=ba;c.textAlign='center';c.textBaseline='middle';
+      var bfs=Math.min(H*.11,W*.07);c.font='400 '+bfs+'px '+DFONT;var bw=c.measureText(this.banner.txt).width;if(bw>W*.92){bfs*=W*.92/bw;c.font='400 '+bfs+'px '+DFONT}c.fillStyle='#ff5c8a';c.shadowColor='rgba(255,60,110,.8)';c.shadowBlur=30;c.fillText(this.banner.txt,W/2,H*.3);c.shadowBlur=0;
+      if(this.banner.sub){var sfs=Math.min(H*.05,W*.034);c.font='700 '+sfs+'px '+FONT;var sw2=c.measureText(this.banner.sub).width;if(sw2>W*.9){sfs*=W*.9/sw2;c.font='700 '+sfs+'px '+FONT}c.fillStyle='#fff';c.shadowColor='#000';c.shadowBlur=10;c.fillText(this.banner.sub,W/2,H*.3+bfs*.85);c.shadowBlur=0}
+      c.globalAlpha=1;
     }
     if(this.ts_<.8&&t!==null){c.textAlign='center';c.textBaseline='middle';c.font='400 '+Math.min(H*.09,W*.06)+'px '+DFONT;c.fillStyle='rgba(255,201,60,'+(.5+.5*Math.sin(ts/120))+')';c.fillText('결승선 직전!',W/2,H*.2)}
     if(t!==null){
