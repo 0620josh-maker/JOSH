@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>올해의 상 · 진행</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+:root{--bg:#0b0922;--panel:#15123a;--line:#2b2760;--ink:#f4f1ff;--muted:#a49fd0;--gold:#ffc93c;--pink:#ff3d8d;--cyan:#2ee6ff;--green:#37ffb0;--red:#ff5d6c;--display:'Black Han Sans','Noto Sans KR',sans-serif;--body:'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{display:grid;grid-template-columns:1fr 360px;height:100%}
+#stageWrap{position:relative;overflow:hidden;padding:24px 32px;display:flex;flex-direction:row;gap:18px;min-height:0;background:radial-gradient(1200px 600px at 30% -10%,#2a1f6b55,transparent),var(--bg)}
+#main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.sbx{width:260px;flex:none;align-self:stretch;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;overflow:auto}
+.sbx h3{margin:0 0 10px;font:400 20px var(--display);color:var(--cyan)}
+.sbx .sub2{margin:-6px 0 10px;font-size:12px;color:var(--muted)}
+.sbrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.sbrow .rk{font:400 20px var(--display);color:var(--gold);text-align:center}.sbrow .nm{font-weight:700}.sbrow .sc{font:400 24px var(--display);color:var(--gold)}
+.sbrow .bar{grid-column:1/4;height:8px;border-radius:5px;background:#241f55;overflow:hidden}.sbrow .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .8s}
+@media(max-width:900px){.sbx{display:none}}
+.cert{position:relative;width:min(1180px,96%);aspect-ratio:1.55;max-height:92vh;margin:auto;background:radial-gradient(120% 100% at 50% 0%,#fff8dc,#f6e3a1 70%,#ecd07a);color:#4a3200;border-radius:14px;padding:clamp(10px,1.6vw,22px);box-shadow:0 0 60px #ffc93c88,0 20px 60px #0009;animation:cin .8s cubic-bezier(.2,1.2,.3,1);container-type:inline-size}
+@keyframes cin{from{transform:scale(.7) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+.cert .in{position:absolute;inset:clamp(10px,1.6vw,22px);border:.5cqw solid #b8860b;outline:.25cqw solid #b8860b;outline-offset:.7cqw;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;padding:1.5cqw 5cqw}
+.cert .cs{position:absolute;font-size:5cqw}.cert .c1{left:3cqw;top:2.5cqw}.cert .c2{right:3cqw;top:2.5cqw}.cert .c3{left:3cqw;bottom:2.5cqw}.cert .c4{right:3cqw;bottom:2.5cqw}
+.cert .no{font-size:1.5cqw;letter-spacing:.2cqw;color:#8a6a1a;font-weight:700}
+.cert .h{font:400 7.5cqw/1 var(--display);letter-spacing:2.2cqw;margin-right:-2.2cqw;color:#8a1c2b}
+.cert .an{font:400 4.2cqw/1.15 var(--display);color:#b8860b;text-shadow:0 .2cqw 0 #fff8}
+.cert .wl{font-size:1.9cqw;color:#8a6a1a;font-weight:700;letter-spacing:.4cqw}
+.cert .wn{font:400 8.5cqw/1.1 var(--display);color:#2a1a00;border-bottom:.4cqw double #b8860b;padding:0 3cqw .3cqw;word-break:keep-all}
+.cert .tx{font-size:2.35cqw;line-height:1.65;font-weight:700;word-break:keep-all;max-width:80cqw;color:#4a3200}
+.cert .dt{font-size:2cqw;font-weight:700;color:#6b4a00}.cert .is{font:400 3cqw var(--display);color:#8a1c2b}
+.certnav{margin-top:10px;font-size:13px;color:var(--muted)}
+.btn{background:#211d52;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--gold)}
+.btn.gold{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+.btn.pink{background:var(--pink);border-color:var(--pink);font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ttl{font:400 clamp(30px,4.5vw,64px) var(--display);color:var(--gold);text-shadow:0 0 30px #ffc93c55}
+.qn{font:400 clamp(20px,2.4vw,32px) var(--display);color:var(--pink)}
+.q{font:400 clamp(36px,6vw,92px)/1.2 var(--display);word-break:keep-all;max-width:1400px}
+.sub{color:var(--muted);font-size:clamp(16px,1.8vw,26px)}
+.cnt{font:400 clamp(30px,4vw,58px) var(--display);color:var(--cyan)}
+.pulse{animation:pls 1.6s ease-in-out infinite}
+@keyframes pls{50%{opacity:.45}}
+.rows{display:flex;flex-direction:column;gap:12px;width:min(1100px,100%)}
+.rrow{display:flex;align-items:center;gap:20px;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:12px 28px}
+.rrow .md{font-size:clamp(34px,4.5vw,64px)}
+.rrow .nm{font:400 clamp(32px,5vw,72px) var(--display);flex:1;text-align:left;word-break:keep-all}
+.rrow .vt{font:400 clamp(24px,3vw,44px) var(--display);color:var(--gold)}
+.rrow.r1{border-color:var(--gold);box-shadow:0 0 40px #ffc93c66;background:linear-gradient(90deg,#3a2c0a,var(--panel))}
+.rrow.fresh{animation:pop .7s}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.sumrow{display:flex;gap:16px;align-items:baseline;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 20px;width:min(1100px,100%);text-align:left}
+.sumrow span{color:var(--muted);font-size:clamp(14px,1.6vw,22px)}
+.sumrow b{font:400 clamp(20px,2.6vw,38px) var(--display);color:var(--gold)}
+#panel{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;min-height:0}
+#panel h2{margin:0 0 8px;font:400 18px var(--display);color:var(--cyan)}
+.fld{display:flex;flex-direction:column;gap:6px}.fld label{font-weight:700;font-size:13px}
+.fld textarea{width:100%;background:#0d0b2c;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-height:120px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.note{font-size:12px;color:var(--muted);margin:0}
+#tally div{display:flex;justify-content:space-between;padding:5px 8px;border-radius:8px;background:#0d0b2c;border:1px solid var(--line);margin-bottom:4px;font-size:13px}
+#tally b{color:var(--gold)}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;background:#0d0b2c;border:1px solid var(--line);border-radius:10px;padding:8px}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00;border-color:var(--gold);font-weight:700}
+body.scrv #panel{display:none}body.scrv #app{grid-template-columns:1fr}
+@media(max-width:900px){#app{grid-template-columns:1fr}#panel{border-left:0;border-top:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="stageWrap"><div id="main"></div></section>
+<aside id="panel">
+<div class="note" id="netSt">연결 중...</div>
+<div class="tabs"><button type="button" id="tabRun" aria-pressed="true">진행</button><button type="button" id="tabSet" aria-pressed="false">설정</button></div>
+<div id="paneRun">
+<h2>진행</h2>
+<div class="row" style="margin-bottom:8px"><button class="btn pink" id="bNext" type="button">첫 시상 시작</button></div>
+<div class="row" style="margin-bottom:8px"><button class="btn gold" id="bClose" type="button" disabled>투표 마감 · 결과 준비</button></div>
+<div class="row" style="margin-bottom:8px"><button class="btn gold" id="bStep" type="button" disabled>다음 순위 공개 ▶</button></div>
+<div id="certBox" hidden><h2 style="margin-top:10px">🎖 상장 수여</h2>
+<div class="row" style="margin-bottom:6px"><button class="btn pink" id="bCertGo" type="button">상장 수여 시작</button></div>
+<div class="row" style="margin-bottom:6px"><button class="btn" id="bCertPrev" type="button">◀ 이전 상장</button><button class="btn gold" id="bCertNext" type="button">다음 상장 ▶</button></div>
+<div class="row"><button class="btn" id="bCertList" type="button">수상자 목록으로</button></div>
+<p class="note certnav" id="certInfo"></p></div>
+<p class="note" id="info"></p>
+<h2 style="margin-top:14px">실시간 득표 (진행자만 보임)</h2>
+<div id="tally"></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="bReset" type="button">처음부터 다시</button></div>
+</div>
+<div id="paneSet" hidden>
+<h2>설정</h2>
+<div class="fld"><label for="qTx">시상 목록 (한 줄에 하나)</label><textarea id="qTx" spellcheck="false" style="min-height:300px"></textarea><p class="note">형식: 개인|상이름|설명 또는 팀|상이름|설명. 개인상이 먼저, 팀상이 나중에 진행됩니다. 개인상은 본인만, 팀상은 본인 소속팀만 투표에서 제외됩니다.</p></div>
+<div class="fld" style="margin-top:12px"><label for="certTx">상장 문구 (한 줄에 하나: 상이름|문구, 비우면 기본 문구)</label><textarea id="certTx" spellcheck="false" style="min-height:90px" placeholder="예) MVP상|위 사람은 …"></textarea></div>
+<div class="fld" style="margin-top:12px"><label for="candTx">후보 명단 (비우면 참가자 명단(휴직 제외)을 사용)</label><textarea id="candTx" spellcheck="false" placeholder="한 줄에 한 명"></textarea></div>
+<div class="fld" style="margin-top:12px"><label for="exDeptTx">팀 후보에서 제외할 소속 (한 줄에 하나, 앞/뒤에 * 로 부분 일치)</label><textarea id="exDeptTx" spellcheck="false" style="min-height:60px" placeholder="예) 경영진&#10;*지원"></textarea><p class="note">여기 적은 소속 사람은 팀상 투표에서 모든 팀에 투표할 수 있고, 그 소속은 투표 대상 팀 목록에서 빠집니다. 비우면 모든 소속이 팀 후보입니다.</p></div>
+<div class="fld" style="margin-top:12px"><label for="evTitle">시상 제목 (비우면 '올해의 상')</label><input id="evTitle" maxlength="30"></div>
+<div class="fld" style="margin-top:12px"><label for="exTx">후보에서 제외할 사람 (한 줄에 한 명)</label><textarea id="exTx" spellcheck="false" style="min-height:70px"></textarea>
+<p class="note">제외한 사람은 투표할 수는 있지만 뽑히지는 않습니다(개인상 후보에만 적용).</p></div>
+<div class="row" style="margin-top:8px"><button class="btn gold" id="bSaveSet" type="button">설정 저장</button><button class="btn" id="bDefQ" type="button">기본 시상으로</button></div>
+<p class="note" id="setMsg"></p>
+</div>
+</aside>
+</div>
+<script src="../net.js"></script>
+<script src="score.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var SCR=/[?&]view=screen/.test(location.search);if(SCR)document.body.classList.add('scrv');
+var TITLE='올해의 상';
+var DEFA='개인|MVP상|올 한 해 가장 든든하게 팀을 이끈 사람은?\n개인|감사상|올 한 해 가장 고마웠던 사람은?\n개인|수고했어상|올 한 해 가장 고생이 많았던 사람은?\n개인|분위기메이커상|밝은 에너지로 분위기를 가장 좋게 만든 사람은?\n팀|팀워크상|서로 가장 잘 돕고 호흡이 잘 맞았던 팀은?\n팀|도전상|새로운 일에 가장 용감하게 도전한 팀은?';
+var S={awTx:DEFA,candTx:'',exTx:'',exDeptTx:'',certTx:'',evTitle:''};
+try{var sv=JSON.parse(localStorage.getItem('aw.set')||'null');if(sv)Object.keys(sv).forEach(function(k){S[k]=sv[k]})}catch(e){}
+/* 팀상 응답 후보에서 제외하는 소속(설정의 '팀 후보에서 제외할 소속'). 한 줄에 하나, 앞이나 뒤에 *를 붙이면 부분 일치. 해당 소속 인원은 어느 팀에도 투표할 수 있다 */
+function exDept(d){d=String(d||'').replace(/\s+/g,'');if(!d)return false;
+  return lines(S.exDeptTx).some(function(x){x=x.replace(/\s+/g,'');if(!x)return false;var st=x.charAt(0)==='*',en=x.charAt(x.length-1)==='*',c=x.replace(/^\*|\*$/g,'');if(!c)return false;
+    return st&&en?d.indexOf(c)>=0:st?d.slice(-c.length)===c:en?d.indexOf(c)===0:d===c})}
+var G=null,net=null,room='',hubNames=[],rosterNames=[],teamNames=[],teamOf={},bc=null,V=null;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function lines(t){return String(t||'').split(/\n/).map(function(s){return s.trim()}).filter(Boolean)}
+/* 시상 목록: '개인|상이름|설명' 또는 '팀|상이름|설명' 한 줄에 하나. 개인상을 먼저, 팀상을 나중에 진행한다 */
+function qs(){
+  var out=lines(S.awTx).map(function(l){
+    var p=l.split('|').map(function(x){return x.trim()}),k='p';
+    if(p[0]==='팀'||p[0]==='개인'){k=p[0]==='팀'?'t':'p';p.shift()}
+    return{k:k,n:p[0]||'',d:p.slice(1).join(' | ')};
+  }).filter(function(a){return a.n});
+  return out.filter(function(a){return a.k==='p'}).concat(out.filter(function(a){return a.k==='t'}));
+}
+function cands(){
+  var base=lines(S.candTx);if(!base.length)base=rosterNames.length?rosterNames.slice():hubNames.slice();
+  var ex={};lines(S.exTx).forEach(function(n){ex[n]=1});
+  var seen={},out=[];base.forEach(function(n){if(!ex[n]&&!seen[n]){seen[n]=1;out.push(n)}});
+  return out.sort(function(a,b){return a.localeCompare(b,'ko')});
+}
+function newG(){return{phase:'lobby',qi:-1,votes:{},step:0,done:[],final:false,ci:-1}}
+function saveG(){try{if(G&&room)localStorage.setItem('aw.g.'+room,JSON.stringify(G))}catch(e){}}
+function saveSet(){try{localStorage.setItem('aw.set',JSON.stringify(S))}catch(e){}}
+/* 득표 집계: 같은 득표수끼리 공동 순위 */
+function groupsNow(){
+  var cnt={};Object.keys(G.votes).forEach(function(v){var p=G.votes[v];cnt[p]=(cnt[p]||0)+1});
+  var arr=Object.keys(cnt).map(function(n){return{n:n,c:cnt[n]}}).sort(function(a,b){return b.c-a.c||a.n.localeCompare(b.n,'ko')});
+  var gs=[];arr.forEach(function(x){var g=gs[gs.length-1];if(g&&g.c===x.c)g.names.push(x.n);else gs.push({c:x.c,names:[x.n]})});
+  return gs.slice(0,3).map(function(g,i){return{r:i+1,c:g.c,names:g.names.slice(0,6)}});
+}
+/* 상장 문구: 설정의 '상장 문구'(상이름|문구)가 우선, 없으면 기본 문구, 그것도 없으면 일반 문구 */
+var DEFCERT='MVP상|위 사람은 올 한 해 누구보다 든든하게 팀을 이끌며 큰 힘이 되었기에 감사한 마음을 담아 이 상장을 수여합니다.\n감사상|위 사람은 올 한 해 따뜻한 마음과 든든한 도움으로 동료들에게 가장 큰 고마움을 전했기에 모두의 감사한 마음을 모아 이 상장을 수여합니다.\n수고했어상|위 사람은 올 한 해 온갖 어려움을 묵묵히 견디며 누구보다 고생이 많았기에 그 노고를 치하하며 이 상장을 수여합니다.\n분위기메이커상|위 사람은 올 한 해 밝은 에너지로 분위기를 가장 좋게 만들었기에 그 유쾌함에 감사하며 이 상장을 수여합니다.\n팀워크상|위 팀은 올 한 해 서로 돕고 호흡을 맞추며 훌륭한 팀워크를 보여 주었기에 그 노고를 기리며 이 상장을 수여합니다.\n도전상|위 팀은 올 한 해 새로운 일에 용감하게 도전하였기에 그 용기를 칭찬하며 이 상장을 수여합니다.';
+function certTextFor(a){
+  var m={};lines(DEFCERT).concat(lines(S.certTx)).forEach(function(l){var i=l.indexOf('|');if(i>0)m[l.slice(0,i).trim()]=l.slice(i+1).trim()});
+  return m[a.n]||(a.k==='t'?'위 팀은 올 한 해 보여 준 노력과 팀워크로 우리에게 큰 힘이 되었기에 그 노고를 기리며 이 상장을 수여합니다.':'위 사람은 올 한 해 보여 준 노력과 따뜻한 마음으로 우리에게 큰 힘이 되었기에 그 노고를 기리며 이 상장을 수여합니다.');
+}
+function certList(){
+  var Q=qs(),out=[];
+  (G.done||[]).forEach(function(d,i){if(!d)return;var a=Q[i]||{n:d.q,k:d.k};
+    (d.names||[]).forEach(function(nm){out.push({a:d.q||a.n,k:d.k||a.k,w:nm,x:certTextFor({n:d.q||a.n,k:d.k||a.k})})})});
+  return out.map(function(c,i){c.no=i+1;return c});
+}
+function viewOut(){
+  var Q=qs(),cur=Q[G.qi]||{},v={v:1,tn:teamNames,tof:teamOf,title:(S.evTitle||TITLE),ph:G.final?'final':G.phase,qi:G.qi,qn:Q.length,q:cur.n||'',an:cur.n||'',ad:cur.d||'',ak:cur.k||'p',np:Q.filter(function(a){return a.k==='p'}).length,nt:Q.filter(function(a){return a.k==='t'}).length,n:Object.keys(G.votes).length};
+  if(G.phase==='result'&&!G.final){
+    var gs=groupsNow(),show=gs.slice(Math.max(0,gs.length-G.step));
+    v.groups=show;v.gmax=gs.length;v.step=G.step;
+  }
+  if(G.final||G.phase==='lobby')v.done=G.done;
+  if(G.final){v.certs=certList();v.ci=(G.ci==null?-1:G.ci)}
+  return v;
+}
+function publish(){
+  saveG();V=viewOut();
+  if(net){var o=JSON.parse(JSON.stringify(V));if(G.phase==='vote'){if(V.ak==='t')o.tcands=teamNames.slice();else o.cands=cands()}net.pub('g/award/state',o,true,true)}
+  if(bc)try{bc.postMessage({t:'snap',v:V})}catch(e){}
+  render();
+}
+function onVote(o){
+  if(!G||!o||G.phase!=='vote')return;
+  var rep=function(x){if(net&&o.pid)net.pub('g/award/to/'+o.pid,x)};
+  var voter=String(o.name||'').trim().slice(0,20),pick=String(o.pick||'').trim();
+  if(o.qi!==G.qi){rep({ok:false,why:'closed',qi:o.qi});return}
+  if(!voter){rep({ok:false,why:'name',qi:o.qi});return}
+  var cur=qs()[G.qi]||{k:'p'},myTeam=teamOf[voter];
+  if(cur.k==='t'){
+    if(teamNames.indexOf(pick)<0){rep({ok:false,why:'bad',qi:o.qi});return}
+    if(myTeam&&myTeam===pick){rep({ok:false,why:'team',qi:o.qi});return}
+  }else{
+    if(cands().indexOf(pick)<0){rep({ok:false,why:'bad',qi:o.qi});return}
+    if(pick===voter){rep({ok:false,why:'self',qi:o.qi});return}
+  }
+  G.votes[voter]=pick;rep({ok:true,pick:pick,qi:G.qi});publish();
+}
+/* ---------- 진행 ---------- */
+function next(){
+  var Q=qs();if(!Q.length){alert('설정 탭에서 시상 목록을 먼저 입력하세요.');return}
+  if(G.phase==='result'&&G.qi>=Q.length-1){G.final=true;publish();return}
+  G.qi++;G.phase='vote';G.votes={};G.step=0;G.final=false;publish();
+}
+function closeVote(){if(G.phase!=='vote')return;G.phase='result';G.step=0;publish()}
+function stepReveal(){
+  if(G.phase!=='result')return;var gs=groupsNow();
+  if(G.step<gs.length){G.step++;
+    if(G.step>=gs.length){G.done[G.qi]={q:(qs()[G.qi]||{}).n,k:(qs()[G.qi]||{}).k,names:gs[0]?gs[0].names:[],c:gs[0]?gs[0].c:0}}
+    publish();
+  }
+}
+/* ---------- 누적 점수판 (이 게임은 점수가 없고, 다른 게임에서 쌓은 점수를 보여줍니다) ---------- */
+function renderSbA(v){
+  var box=$('#sbList');if(!box)return;box.textContent='';
+  var tn=(v&&v.tn)||teamNames||[];
+  if(!tn.length){box.appendChild(el('div','sub','팀 정보가 없습니다'));return}
+  var oth=window.LKS&&room?LKS.others(room,'award',tn):tn.map(function(){return 0});
+  var idx=tn.map(function(n,i){return i}).sort(function(x,y){return oth[y]-oth[x]||x-y});
+  var mx=Math.max(1,oth.reduce(function(m,x){return Math.max(m,x)},0));
+  idx.forEach(function(i,r){
+    var d=el('div','sbrow');d.appendChild(el('span','rk',r+1));d.appendChild(el('span','nm',tn[i]));d.appendChild(el('span','sc',oth[i]));
+    var b=el('div','bar'),f=document.createElement('i');f.style.width=(oth[i]/mx*100)+'%';b.appendChild(f);d.appendChild(b);box.appendChild(d)});
+}
+function paint(v,main){renderView(v,main);renderSbA(v)}
+/* ---------- 화면 ---------- */
+var MEDAL=['🥇','🥈','🥉'];
+function renderView(v,main){
+  main.textContent='';
+  if(!v){main.appendChild(el('div','sub','진행자를 기다리는 중입니다'));return}
+  if(v.ph==='lobby'){
+    main.appendChild(el('div','ttl','🏆 '+v.title));
+    main.appendChild(el('div','sub','휴대폰으로 투표할 수 있습니다!'));
+    main.appendChild(el('div','sub','개인상과 팀상이 있고, 본인과 소속팀에는 투표할 수 없어요'));
+    var gl=el('div','how');['시상마다 상 이름과 설명이 나옵니다','후보 중 한 명(팀상은 한 팀)을 골라 투표하세요','투표 마감 후 3위부터 1위까지 공개합니다','1위에게는 상품이 지급됩니다.'].forEach(function(x,i){gl.appendChild(el('div','sub',(i+1)+'. '+x))});main.appendChild(gl);
+    return;
+  }
+  if(v.ph==='final'&&v.ci>=0&&v.certs&&v.certs[v.ci]){
+    var c=v.certs[v.ci],t=c.k==='t',ce=el('div','cert'),inn=el('div','in');
+    ['🏆','🎖️','✨','🎄'].forEach(function(e,i){ce.appendChild(el('span','cs c'+(i+1),e))});
+    inn.appendChild(el('div','no','제 '+new Date().getFullYear()+'-'+('0'+c.no).slice(-2)+' 호'));
+    inn.appendChild(el('div','h','상 장'));
+    inn.appendChild(el('div','an',(t?'👥 ':'')+c.a));
+    inn.appendChild(el('div','wl',t?'수 상 팀':'수 상 자'));
+    inn.appendChild(el('div','wn',c.w));
+    inn.appendChild(el('div','tx',c.x));
+    inn.appendChild(el('div','dt',new Date().getFullYear()+'년 '+(new Date().getMonth()+1)+'월'));
+    inn.appendChild(el('div','is',v.title+' 일동'));
+    ce.appendChild(inn);main.appendChild(ce);return;
+  }
+  if(v.ph==='final'){
+    main.appendChild(el('div','ttl','🏆 '+v.title+' 수상자'));
+    (v.done||[]).forEach(function(d){if(!d)return;var r=el('div','sumrow');r.appendChild(el('span','',(d.k==='t'?'👥 ':'🙋 ')+d.q));r.appendChild(el('b','',d.names.join(', ')||'-'));main.appendChild(r)});
+    return;
+  }
+  var team=v.ak==='t';
+  main.appendChild(el('div','qn',(team?'👥 팀 시상':'🙋 개인 시상')+' · '+(v.qi+1)+' / '+v.qn));
+  main.appendChild(el('div','q',v.an));
+  if(v.ad)main.appendChild(el('div','sub',v.ad));
+  if(v.ph==='vote'){
+    main.appendChild(el('div','cnt',v.n+'명 투표 완료'));
+    main.appendChild(el('div','sub pulse',team?'휴대폰에서 팀을 골라 투표하세요':'휴대폰에서 이름을 골라 투표하세요'));
+  }else{
+    if(!v.step){main.appendChild(el('div','sub pulse','결과를 공개합니다...'));return}
+    var box=el('div','rows');
+    (v.groups||[]).forEach(function(g){
+      var r=el('div','rrow r'+g.r+((g.r===v.gmax-v.step+1)?' fresh':''));
+      r.appendChild(el('span','md',MEDAL[g.r-1]||''));r.appendChild(el('span','nm',g.names.join(', ')));r.appendChild(el('span','vt',g.c+'표'));
+      box.appendChild(r);
+    });
+    main.appendChild(box);
+  }
+}
+function render(){
+  if(SCR)return;
+  if(!G)return;
+  paint(V||viewOut(),$('#main'));
+  var Q=qs(),ph=G.phase;
+  $('#bNext').disabled=ph==='vote'||(ph==='result'&&G.step<groupsNow().length&&!G.final)||G.final;
+  $('#bNext').textContent=ph==='lobby'?'첫 시상 시작':(G.qi>=Q.length-1?'최종 수상자 보기':'다음 시상');
+  $('#bClose').disabled=ph!=='vote';
+  $('#bStep').disabled=!(ph==='result'&&G.step<groupsNow().length);
+  var cb=$('#certBox');if(cb){cb.hidden=!G.final;if(G.final){var cl=certList(),ci=G.ci==null?-1:G.ci;$('#certInfo').textContent=ci<0?'수상자 목록 화면입니다. 총 상장 '+cl.length+'장':(ci+1)+' / '+cl.length+' · '+cl[ci].a+' · '+cl[ci].w;$('#bCertGo').hidden=ci>=0;$('#bCertPrev').disabled=ci<0;$('#bCertNext').disabled=ci>=cl.length-1;$('#bCertList').disabled=ci<0}}
+  var cs=cands();
+  $('#info').textContent=(cs.length?'후보 '+cs.length+'명':'후보 명단이 없습니다. 참가자 명단을 확인하세요.')+(G.qi>=0?' · 시상 '+(G.qi+1)+' / '+Q.length:'');
+  var tl=$('#tally');tl.textContent='';
+  var gs=[];var cnt={};Object.keys(G.votes).forEach(function(k){var p=G.votes[k];cnt[p]=(cnt[p]||0)+1});
+  Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,'ko')}).slice(0,12).forEach(function(n){var d=el('div','');d.appendChild(el('span','',n));d.appendChild(el('b','',cnt[n]+'표'));tl.appendChild(d)});
+  if(!tl.children.length)tl.appendChild(el('div','','아직 투표가 없습니다.'));
+}
+function setTab(t){$('#paneRun').hidden=t!=='run';$('#paneSet').hidden=t!=='set';$('#tabRun').setAttribute('aria-pressed',t==='run');$('#tabSet').setAttribute('aria-pressed',t==='set')}
+/* ---------- 시작 ---------- */
+room=(location.hash||'').replace('#','').trim();
+function bcOpen(){if(bc||!room)return;try{bc=new BroadcastChannel('lkaw-scr-'+room)}catch(e){}}
+if(SCR){
+  bcOpen();
+  if(bc)bc.onmessage=function(e){var m=e.data;if(m&&m.t==='snap'){V=m.v;var k=JSON.stringify(V);if(k!==SCR.k){SCR.k=k;paint(V,$('#main'))}}};
+  SCR={k:''};
+  var hl=function(){if(!V&&bc)bc.postMessage({t:'hello'})};hl();setInterval(hl,1500);
+  renderView(null,$('#main'));renderSbA(null);
+}else{
+  $('#qTx').value=S.awTx;$('#certTx').value=S.certTx||'';$('#candTx').value=S.candTx;$('#exTx').value=S.exTx;$('#exDeptTx').value=S.exDeptTx||'';$('#evTitle').value=S.evTitle||'';
+  $('#tabRun').onclick=function(){setTab('run')};$('#tabSet').onclick=function(){setTab('set')};
+  function certGo(d){if(!G||!G.final)return;var n=certList().length;if(!n)return;var ci=(G.ci==null?-1:G.ci);ci=d===0?0:Math.max(-1,Math.min(n-1,ci+d));G.ci=ci;publish()}
+  $('#bCertGo').onclick=function(){certGo(0)};$('#bCertNext').onclick=function(){certGo(1)};$('#bCertPrev').onclick=function(){certGo(-1)};$('#bCertList').onclick=function(){if(G){G.ci=-1;publish()}};
+  $('#bNext').onclick=next;$('#bClose').onclick=closeVote;$('#bStep').onclick=stepReveal;
+  $('#bReset').onclick=function(){if(!confirm('투표 결과와 진행 상황을 모두 지우고 처음부터 다시 시작합니다.'))return;G=newG();publish()};
+  $('#bDefQ').onclick=function(){$('#qTx').value=DEFA};
+  $('#bSaveSet').onclick=function(){S.awTx=$('#qTx').value;S.candTx=$('#candTx').value;S.exTx=$('#exTx').value;S.exDeptTx=$('#exDeptTx').value;S.evTitle=$('#evTitle').value.trim();S.certTx=$('#certTx').value;saveSet();$('#setMsg').textContent='저장했습니다. 시상 '+qs().length+'개, 후보 '+cands().length+'명.';if(G)publish()};
+  window.addEventListener('message',function(e){
+    var m=e.data;if(!m||m.t!=='hub')return;
+    if(m.room&&!room){room=m.room}
+    if(Array.isArray(m.names)){rosterNames=m.names.slice();hubNames=[];teamOf={};var rt=m.rteam||{};Object.keys(rt).forEach(function(n){if(!exDept(rt[n]))teamOf[n]=rt[n]});var seen={},tl=[];rosterNames.forEach(function(n){var t=teamOf[n];if(t&&!seen[t]){seen[t]=1;tl.push(t)}});teamNames=tl;if(G)publish()}
+  });
+  bcOpen();
+  function begin(){
+    if(!room)return;bcOpen();
+    if(!G){try{G=JSON.parse(localStorage.getItem('aw.g.'+room)||'null')}catch(e){}if(!G||!G.votes)G=newG()}
+    if(!net)net=Net.open(room,function(t,o){if(t==='g/award/vote')onVote(o)},function(s){var e=$('#netSt');e.textContent=s==='on'?'연결됨':(s==='lib'?'통신 라이브러리 오류':'연결 중...');if(s==='on'&&G)publish()});
+    if(bc)bc.onmessage=function(e){if(e.data&&e.data.t==='hello'&&G)publish()};
+    publish();
+  }
+  begin();setInterval(function(){if(!G)begin()},1000);
+  try{parent.postMessage({t:'game-ready',id:'award'},'*')}catch(e){}
+  if(G)render();
+}
+if(window.LKS)LKS.watch(function(){renderSbA(V)});
+})();
+</script>
+</body>
+</html>
